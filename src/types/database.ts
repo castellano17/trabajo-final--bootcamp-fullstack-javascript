@@ -257,7 +257,9 @@ export type Database = {
       reviews: {
         Row: {
           body: string;
+          comment_count: number;
           created_at: string;
+          helpful_count: number;
           id: string;
           is_hidden: boolean;
           place_id: string;
@@ -268,7 +270,9 @@ export type Database = {
         ComputedFields: never;
         Insert: {
           body: string;
+          comment_count?: number;
           created_at?: string;
+          helpful_count?: number;
           id?: string;
           is_hidden?: boolean;
           place_id: string;
@@ -278,7 +282,9 @@ export type Database = {
         };
         Update: {
           body?: string;
+          comment_count?: number;
           created_at?: string;
+          helpful_count?: number;
           id?: string;
           is_hidden?: boolean;
           place_id?: string;

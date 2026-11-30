@@ -68,9 +68,11 @@ insert into public.reviews (place_id, user_id, rating, body) values
   ('b0000000-0000-0000-0000-000000000002', 'a0000000-0000-0000-0000-000000000003', 5,
    'Birria perfecta para un domingo.'),
   ('b0000000-0000-0000-0000-000000000003', 'a0000000-0000-0000-0000-000000000002', 3,
-   'Sabor correcto, pero la tortilla llegó fría.'),
-  ('b0000000-0000-0000-0000-000000000004', 'a0000000-0000-0000-0000-000000000001', 2,
-   'Las carnitas estaban secas esta vez.');
+   'Sabor correcto, pero la tortilla llegó fría.');
+
+insert into public.reviews (id, place_id, user_id, rating, body, is_hidden) values
+  ('c0000000-0000-0000-0000-000000000001', 'b0000000-0000-0000-0000-000000000004',
+   'a0000000-0000-0000-0000-000000000001', 2, 'Las carnitas estaban secas esta vez.', true);
 
 insert into public.places (id, name, category, description, address, created_by) values
   ('b0000000-0000-0000-0000-000000000006', 'Barbacoa Los Compadres', 'barbacoa',
@@ -114,7 +116,27 @@ insert into public.reviews (place_id, user_id, rating, body) values
   ('b0000000-0000-0000-0000-000000000013', 'a0000000-0000-0000-0000-000000000001', 5,
    'Los tacos de cabeza son una tradición que vale la fila.');
 
-update public.reviews
-set is_hidden = true
-where place_id = 'b0000000-0000-0000-0000-000000000004'
-  and user_id = 'a0000000-0000-0000-0000-000000000001';
+insert into public.comments (review_id, user_id, body, created_at, updated_at)
+select reviews.id, seed_comment.user_id, seed_comment.body, seed_comment.created_at, seed_comment.created_at
+from (
+  values
+    ('a0000000-0000-0000-0000-000000000002'::uuid, '¿Pediste la salsa de la casa? Es la de habanero.', now() - interval '3 hours'),
+    ('a0000000-0000-0000-0000-000000000001'::uuid, 'Sí, la verde. La de habanero la pruebo la próxima.', now() - interval '2 hours'),
+    ('a0000000-0000-0000-0000-000000000003'::uuid, 'Confirmo, el pastor sale directo del trompo.', now() - interval '1 hour')
+) as seed_comment (user_id, body, created_at)
+join public.reviews
+  on reviews.place_id = 'b0000000-0000-0000-0000-000000000001'
+  and reviews.user_id = 'a0000000-0000-0000-0000-000000000001';
+
+insert into public.review_votes (review_id, user_id)
+select reviews.id, seed_vote.user_id
+from (
+  values
+    ('b0000000-0000-0000-0000-000000000001'::uuid, 'a0000000-0000-0000-0000-000000000001'::uuid, 'a0000000-0000-0000-0000-000000000002'::uuid),
+    ('b0000000-0000-0000-0000-000000000001'::uuid, 'a0000000-0000-0000-0000-000000000001'::uuid, 'a0000000-0000-0000-0000-000000000003'::uuid),
+    ('b0000000-0000-0000-0000-000000000001'::uuid, 'a0000000-0000-0000-0000-000000000002'::uuid, 'a0000000-0000-0000-0000-000000000003'::uuid),
+    ('b0000000-0000-0000-0000-000000000009'::uuid, 'a0000000-0000-0000-0000-000000000001'::uuid, 'a0000000-0000-0000-0000-000000000003'::uuid)
+) as seed_vote (place_id, author_id, user_id)
+join public.reviews
+  on reviews.place_id = seed_vote.place_id
+  and reviews.user_id = seed_vote.author_id;
