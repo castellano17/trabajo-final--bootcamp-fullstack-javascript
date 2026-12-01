@@ -1,11 +1,13 @@
-import { readFileSync } from "node:fs";
-
 import { expect, test, type Page } from "@playwright/test";
 
 import { seedPassword, signInAs, submitSignIn } from "./support/auth";
 import { readCspViolations, trackCspViolations } from "./support/csp";
 import { uniquePlaceName } from "./support/places";
-import { chooseRating, reviewPhotoFixture } from "./support/reviews";
+import {
+  chooseRating,
+  photoFixtureCopies,
+  reviewPhotoFixture,
+} from "./support/reviews";
 
 const userEmail = "user@resenit.test";
 const moderatorEmail = "moderator@resenit.test";
@@ -24,15 +26,6 @@ let reviewPath = "";
 
 function photoInput(page: Page) {
   return page.getByLabel("Elegir fotos");
-}
-
-function photoFixtureCopies(count: number) {
-  const buffer = readFileSync(reviewPhotoFixture);
-  return Array.from({ length: count }, (_, index) => ({
-    name: `foto-${index + 1}.webp`,
-    mimeType: "image/webp",
-    buffer,
-  }));
 }
 
 function moderatorReview(page: Page) {
@@ -188,7 +181,9 @@ test.describe("reviews", () => {
     const thumbnailLabel = `Foto 1 de la reseña de ${moderatorName}`;
     await page.getByRole("button", { name: thumbnailLabel }).click();
     await expect(
-      page.getByRole("dialog", { name: thumbnailLabel }).getByRole("img"),
+      page
+        .getByRole("dialog", { name: `Fotos de la reseña de ${moderatorName}` })
+        .getByRole("img", { name: thumbnailLabel }),
     ).toBeVisible();
     await page.keyboard.press("Escape");
     await expectRatingSummary(page, {
