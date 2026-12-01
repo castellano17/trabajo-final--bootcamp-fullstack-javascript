@@ -158,6 +158,22 @@ Cómo se protegen:
 - Las políticas de `comments` y `review_votes` solo dejan comentar o votar reseñas visibles y a nombre propio, y editar o borrar lo propio. Leer comentarios y votos depende de poder leer la reseña, así que los de una reseña oculta tampoco salen por la API.
 - Las columnas y los triggers los crea la migración `add_review_counters`. En producción los aplica `deploy-db`.
 
+## Tiempo real
+
+- La página de cada lugar y la de detalle de cada reseña se actualizan solas cuando otro usuario publica o edita una reseña, comenta o marca "Útil", sin recargar. El promedio y la cantidad de reseñas de la ficha cambian junto con la lista.
+- Escuchan con Supabase Realtime (`postgres_changes`) los cambios de la tabla `reviews`: altas y cambios de las reseñas del lugar (`place_id=eq.<id>`), o los cambios de esa reseña en el detalle (`id=eq.<id>`). Comentar o votar ya cambia la fila de la reseña, porque suma o resta en `comment_count` y `helpful_count`, así que no hace falta escuchar `comments` ni `review_votes`.
+- El evento no se usa como dato: solo avisa que hay que pedir la página de nuevo al servidor (`router.refresh()`). Así, la lista la sigue armando el servidor con RLS, y lo que escribiste en un formulario no se pierde. Varios cambios seguidos se juntan en un solo refresco, con una espera de 500 ms configurable en `src/lib/realtime/config.ts`.
+- Realtime aplica a cada suscriptor las mismas políticas `select` de `reviews`: un visitante nunca recibe una reseña oculta. La suscripción usa la sesión del navegador, y se cierra al salir de la página.
+- Si Realtime no conecta, la página funciona igual que antes, sin avisos ni errores.
+
+Lo que no llega en vivo, y por qué:
+
+- Una reseña borrada: Supabase no puede filtrar los borrados por lugar, y con RLS solo envía el id. Desaparece al recargar.
+- Una reseña que ocultó el moderador: RLS ya no envía ese cambio a quien no puede verla. Deja de verse al recargar y no cuenta en el promedio.
+- Un comentario editado: editar no cambia la fila de la reseña. Se ve con el próximo cambio o al recargar.
+
+La migración `add_reviews_to_realtime` suma `reviews` a la publicación `supabase_realtime`, y en producción la aplica `deploy-db`. En CI, el job `e2e` arranca Supabase con Realtime para probarlo con dos navegadores.
+
 ## Logs
 
 La app escribe una línea JSON por evento de autenticación, de perfil, de gestión de lugares y de reseñas en la salida estándar, que Vercel muestra en **Logs**. Cada línea tiene `level`, `event`, `timestamp` y contexto como `userId` o `reason`:

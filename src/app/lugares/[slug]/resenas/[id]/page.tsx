@@ -9,6 +9,7 @@ import {
   CommentListSkeleton,
   ReviewComments,
 } from "@/components/comments/comment-list";
+import { LiveRefresh } from "@/components/realtime/live-refresh";
 import { HiddenReviewNotice } from "@/components/reviews/hidden-review-notice";
 import { ReviewCard } from "@/components/reviews/review-card";
 import { Button } from "@/components/ui/button";
@@ -79,6 +80,11 @@ export default async function ReviewDetailPage({
 
   return (
     <main className="mx-auto grid w-full max-w-3xl flex-1 content-start gap-6 px-4 py-10">
+      <LiveRefresh
+        channelName={`review:${review.id}`}
+        events={["UPDATE"]}
+        filter={`id=eq.${review.id}`}
+      />
       <div className="grid gap-2">
         <Link
           href={placePath(place.slug)}

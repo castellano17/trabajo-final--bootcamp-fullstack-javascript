@@ -8,6 +8,7 @@ import {
   PlaceReviewsSkeleton,
 } from "@/components/places/place-reviews";
 import { SharePlaceDialog } from "@/components/places/share-place-dialog";
+import { LiveRefresh } from "@/components/realtime/live-refresh";
 import { HiddenReviewNotice } from "@/components/reviews/hidden-review-notice";
 import { PlaceReviewActions } from "@/components/reviews/place-review-actions";
 import { getCurrentUser, isAdmin } from "@/lib/auth/session";
@@ -55,6 +56,11 @@ export default async function PlacePage({
 
   return (
     <main className="mx-auto grid w-full max-w-6xl flex-1 content-start gap-10 px-4 py-10">
+      <LiveRefresh
+        channelName={`place-reviews:${place.id}`}
+        events={["INSERT", "UPDATE"]}
+        filter={`place_id=eq.${place.id}`}
+      />
       <PlaceDetails
         place={place}
         shareAction={
