@@ -321,6 +321,13 @@ export type Database = {
         };
         Returns: undefined;
       };
+      resolve_review_reports: {
+        Args: {
+          new_status: Database["public"]["Enums"]["report_status"];
+          target_review_id: string;
+        };
+        Returns: number;
+      };
       set_review_hidden: {
         Args: { hidden: boolean; target_review_id: string };
         Returns: undefined;

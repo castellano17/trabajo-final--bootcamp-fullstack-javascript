@@ -20,10 +20,16 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 
+type ButtonVariant = ComponentProps<typeof Button>["variant"];
+
 type DeleteConfirmDialogProps = {
   action: FormAction;
+  triggerLabel?: string;
   triggerAccessibleLabel?: string;
   triggerSize?: ComponentProps<typeof Button>["size"];
+  triggerVariant?: ButtonVariant;
+  confirmVariant?: ButtonVariant;
+  pendingLabel?: string;
   title: string;
   description: string;
   confirmLabel: string;
@@ -31,8 +37,12 @@ type DeleteConfirmDialogProps = {
 
 export function DeleteConfirmDialog({
   action,
+  triggerLabel = "Borrar",
   triggerAccessibleLabel,
   triggerSize,
+  triggerVariant = "destructive",
+  confirmVariant = "destructive",
+  pendingLabel = "Borrando…",
   title,
   description,
   confirmLabel,
@@ -43,11 +53,11 @@ export function DeleteConfirmDialog({
     <AlertDialog>
       <AlertDialogTrigger asChild>
         <Button
-          variant="destructive"
+          variant={triggerVariant}
           size={triggerSize}
           aria-label={triggerAccessibleLabel}
         >
-          Borrar
+          {triggerLabel}
         </Button>
       </AlertDialogTrigger>
       <AlertDialogContent>
@@ -60,10 +70,10 @@ export function DeleteConfirmDialog({
           <AlertDialogCancel disabled={isPending}>Cancelar</AlertDialogCancel>
           <form onSubmit={handleSubmit} className="max-sm:w-full">
             <SubmitButton
-              variant="destructive"
+              variant={confirmVariant}
               className="w-full"
               isPending={isPending}
-              pendingLabel="Borrando…"
+              pendingLabel={pendingLabel}
             >
               {confirmLabel}
             </SubmitButton>

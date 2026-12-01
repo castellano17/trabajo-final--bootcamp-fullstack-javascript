@@ -12,7 +12,13 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { siteNavigation } from "@/lib/navigation";
 
-export function SiteMobileMenu() {
+type NavigationItem = { href: string; label: string };
+
+export function SiteMobileMenu({
+  accountItems = [],
+}: {
+  accountItems?: NavigationItem[];
+}) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -22,7 +28,7 @@ export function SiteMobileMenu() {
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-48">
-        {siteNavigation.map((item) => (
+        {[...siteNavigation, ...accountItems].map((item) => (
           <DropdownMenuItem key={item.href} asChild>
             <Link href={item.href}>{item.label}</Link>
           </DropdownMenuItem>

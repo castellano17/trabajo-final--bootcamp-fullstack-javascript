@@ -10,6 +10,8 @@ import {
 } from "@/lib/forms/form-state";
 import { logger } from "@/lib/logger";
 import { placePath, reviewPath } from "@/lib/places/paths";
+import { reportReasonText } from "@/lib/reports/reasons";
+import { reportFormSchema } from "@/lib/reports/schemas";
 import { failedVoteMessage } from "@/lib/reviews/messages";
 import { reviewIdSchema } from "@/lib/reviews/schemas";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -52,6 +54,26 @@ const unavailableCommentState: FormState = {
 const missingCommentState: FormState = {
   status: "error",
   message: "No encontramos ese comentario. Recarga la página.",
+};
+
+const signedOutReportState: FormState = {
+  status: "error",
+  message: "Inicia sesión para denunciar.",
+};
+
+const duplicateReportState: FormState = {
+  status: "error",
+  message: "Ya denunciaste esta reseña.",
+};
+
+const unavailableReportState: FormState = {
+  status: "error",
+  message: "Esta reseña ya no se puede denunciar.",
+};
+
+const failedReportState: FormState = {
+  status: "error",
+  message: "No pudimos enviar tu denuncia. Inténtalo de nuevo.",
 };
 
 const failedCommentState: FormState = {
@@ -251,4 +273,54 @@ export async function deleteComment(commentId: string): Promise<FormState> {
   logger.info("comment.deleted", { userId, commentId });
   await revalidateReviewPages(supabase, data.review_id);
   return { status: "success", message: "Comentario borrado." };
+}
+
+function reportStateForError(errorCode: string): FormState {
+  if (errorCode === uniqueViolationCode) {
+    return duplicateReportState;
+  }
+  return isUnavailableReviewError(errorCode)
+    ? unavailableReportState
+    : failedReportState;
+}
+
+export async function reportReview(
+  reviewId: string,
+  _previousState: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  if (!reviewIdSchema.safeParse(reviewId).success) {
+    return unavailableReportState;
+  }
+
+  const supabase = await createSupabaseServerClient();
+  const userId = await getSignedInUserId(supabase);
+  if (!userId) {
+    return signedOutReportState;
+  }
+
+  const parsed = reportFormSchema.safeParse({
+    reason: readFormField(formData, "reason"),
+    details: readFormField(formData, "details"),
+  });
+  if (!parsed.success) {
+    return validationErrorState(parsed.error);
+  }
+
+  const { error } = await supabase.from("reports").insert({
+    review_id: reviewId,
+    reported_by: userId,
+    reason: reportReasonText(parsed.data),
+  });
+  if (error) {
+    logger.warn("report.save_failed", { userId, reviewId, reason: error.code });
+    return reportStateForError(error.code);
+  }
+
+  logger.info("report.created", { userId, reviewId });
+  await revalidateReviewPages(supabase, reviewId);
+  return {
+    status: "success",
+    message: "Gracias, un moderador la va a revisar.",
+  };
 }

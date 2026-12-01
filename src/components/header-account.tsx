@@ -4,7 +4,8 @@ import { signOut } from "@/app/(auth)/actions";
 import { SignOutButton } from "@/components/auth/sign-out-button";
 import { Button } from "@/components/ui/button";
 import { UserAvatar } from "@/components/user-avatar";
-import { getCurrentUser } from "@/lib/auth/session";
+import { getCurrentUser, isModerator } from "@/lib/auth/session";
+import { moderationNavigationItem } from "@/lib/navigation";
 
 export async function HeaderAccount() {
   const currentUser = await getCurrentUser();
@@ -24,6 +25,13 @@ export async function HeaderAccount() {
 
   return (
     <>
+      {isModerator(currentUser) && (
+        <Button asChild variant="ghost" size="sm" className="max-md:hidden">
+          <Link href={moderationNavigationItem.href}>
+            {moderationNavigationItem.label}
+          </Link>
+        </Button>
+      )}
       <Link
         href="/perfil"
         className="flex items-center gap-2 rounded-lg px-1 py-0.5 text-sm font-medium hover:bg-muted"

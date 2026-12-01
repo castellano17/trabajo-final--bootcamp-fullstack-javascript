@@ -19,6 +19,7 @@ import { placePath, reviewPath } from "@/lib/places/paths";
 import { findPlaceForRoute } from "@/lib/places/place-route";
 import { getPlaceBySlug } from "@/lib/places/queries";
 import { placeSlugSchema } from "@/lib/places/schemas";
+import { listOwnReportedReviewIds } from "@/lib/reports/queries";
 import { getReviewDetail, listOwnHelpfulVotes } from "@/lib/reviews/queries";
 import { reviewIdSchema } from "@/lib/reviews/schemas";
 
@@ -72,9 +73,10 @@ export default async function ReviewDetailPage({
     notFound();
   }
 
-  const [currentUser, votedReviewIds] = await Promise.all([
+  const [currentUser, votedReviewIds, reportedReviewIds] = await Promise.all([
     getCurrentUser(),
     listOwnHelpfulVotes([review.id]),
+    listOwnReportedReviewIds([review.id]),
   ]);
   const detailPath = reviewPath(place.slug, review.id);
 
@@ -102,6 +104,7 @@ export default async function ReviewDetailPage({
         review={review}
         placeSlug={place.slug}
         hasVoted={votedReviewIds.includes(review.id)}
+        hasReported={reportedReviewIds.includes(review.id)}
         isSignedIn={currentUser !== null}
         returnPath={detailPath}
       />

@@ -31,3 +31,7 @@ export function formatHelpfulCount(helpfulCount: number): string {
     ? "1 persona la marcó como útil"
     : `${helpfulCount} personas la marcaron como útil`;
 }
+
+export function formatReportCount(reportCount: number): string {
+  return reportCount === 1 ? "1 denuncia" : `${reportCount} denuncias`;
+}

@@ -40,3 +40,7 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
 export function isAdmin(currentUser: CurrentUser | null): boolean {
   return currentUser?.role === "admin";
 }
+
+export function isModerator(currentUser: CurrentUser | null): boolean {
+  return currentUser?.role === "moderator" || currentUser?.role === "admin";
+}
