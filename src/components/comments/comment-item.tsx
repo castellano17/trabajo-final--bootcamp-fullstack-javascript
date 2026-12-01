@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 
 import { updateComment } from "@/app/lugares/[slug]/resenas/[id]/actions";
@@ -15,6 +16,7 @@ import { commentBodyMaxLength } from "@/lib/comments/config";
 import type { ReviewComment } from "@/lib/comments/queries";
 import type { FormState } from "@/lib/forms/form-state";
 import { formatReviewDate } from "@/lib/places/format";
+import { publicProfilePath } from "@/lib/profile/paths";
 
 type CommentItemProps = {
   comment: ReviewComment;
@@ -81,14 +83,26 @@ export function CommentItem({ comment, canManage }: CommentItemProps) {
 
   return (
     <article className="flex gap-3">
-      <UserAvatar
-        displayName={comment.author.displayName}
-        avatarUrl={comment.author.avatarUrl}
-        size="sm"
-      />
+      <Link
+        href={publicProfilePath(comment.author.userId)}
+        tabIndex={-1}
+        aria-hidden="true"
+        className="rounded-full"
+      >
+        <UserAvatar
+          displayName={comment.author.displayName}
+          avatarUrl={comment.author.avatarUrl}
+          size="sm"
+        />
+      </Link>
       <div className="grid min-w-0 flex-1 gap-0.5">
         <p className="flex flex-wrap items-baseline gap-x-2 text-sm">
-          <span className="font-medium">{comment.author.displayName}</span>
+          <Link
+            href={publicProfilePath(comment.author.userId)}
+            className="font-medium underline-offset-4 hover:underline"
+          >
+            {comment.author.displayName}
+          </Link>
           <time
             dateTime={comment.createdAt}
             className="text-xs text-muted-foreground"

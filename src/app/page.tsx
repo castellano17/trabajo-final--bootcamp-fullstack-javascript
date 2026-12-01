@@ -4,14 +4,19 @@ import Link from "next/link";
 import { CategoryLinks } from "@/components/home/category-links";
 import { HeroPhotoMosaic } from "@/components/home/hero-photo-mosaic";
 import { HomeSearchForm } from "@/components/home/home-search-form";
+import { TopReviewers } from "@/components/home/top-reviewers";
 import { PlaceCard } from "@/components/places/place-card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { heroPhotos } from "@/lib/home/hero-photos";
 import { listTopRatedPlaces } from "@/lib/places/queries";
+import { getTopReviewers } from "@/lib/profile/public-profile";
 
 export default async function HomePage() {
-  const topRatedPlaces = await listTopRatedPlaces();
+  const [topRatedPlaces, topReviewers] = await Promise.all([
+    listTopRatedPlaces(),
+    getTopReviewers(),
+  ]);
 
   return (
     <main className="flex flex-1 flex-col">
@@ -68,6 +73,8 @@ export default async function HomePage() {
           </ul>
         </section>
       )}
+
+      <TopReviewers reviewers={topReviewers} />
 
       <section
         aria-labelledby="categories-heading"

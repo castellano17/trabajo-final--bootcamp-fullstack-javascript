@@ -83,6 +83,7 @@ export function toReviewSummary(
     helpfulCount: review.helpful_count,
     commentCount: review.comment_count,
     author: {
+      userId: review.user_id,
       displayName: review.author.display_name,
       avatarUrl: publicStorageUrl(
         supabase,

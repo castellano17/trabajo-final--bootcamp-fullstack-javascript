@@ -2,6 +2,8 @@ import { z } from "zod";
 
 import { avatarMaxBytes } from "@/lib/profile/avatar-config";
 
+export const profileIdSchema = z.guid();
+
 export const displayNameField = z
   .string()
   .trim()

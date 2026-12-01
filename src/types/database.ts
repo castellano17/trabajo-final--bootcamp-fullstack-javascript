@@ -414,6 +414,15 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      profile_review_stats: {
+        Args: { target_user_id: string };
+        Returns: {
+          category_counts: Json;
+          helpful_count: number;
+          photo_count: number;
+          review_count: number;
+        }[];
+      };
       resolve_report: {
         Args: {
           new_status: Database["public"]["Enums"]["report_status"];
@@ -453,6 +462,16 @@ export type Database = {
           target_user_id: string;
         };
         Returns: undefined;
+      };
+      top_reviewers: {
+        Args: { result_limit: number };
+        Returns: {
+          avatar_url: string;
+          display_name: string;
+          helpful_count: number;
+          review_count: number;
+          user_id: string;
+        }[];
       };
     };
     Enums: {

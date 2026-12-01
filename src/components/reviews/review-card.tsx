@@ -12,6 +12,7 @@ import { signInPath } from "@/lib/auth/paths";
 import { commentPreviewCount } from "@/lib/comments/config";
 import { formatHelpfulCount, formatReviewDate } from "@/lib/places/format";
 import { reviewCommentFormPath, reviewPath } from "@/lib/places/paths";
+import { publicProfilePath } from "@/lib/profile/paths";
 import type { ReviewSummary } from "@/lib/reviews/queries";
 
 type ReviewCardProps = {
@@ -105,13 +106,25 @@ export function ReviewCard({
       />
       <footer className="flex items-center justify-between gap-3 border-t bg-muted/50 px-5 py-3 max-sm:flex-col max-sm:items-start">
         <div className="flex items-center gap-3">
-          <UserAvatar
-            displayName={review.author.displayName}
-            avatarUrl={review.author.avatarUrl}
-            className="ring-2 ring-primary/20"
-          />
+          <Link
+            href={publicProfilePath(review.author.userId)}
+            tabIndex={-1}
+            aria-hidden="true"
+            className="rounded-full"
+          >
+            <UserAvatar
+              displayName={review.author.displayName}
+              avatarUrl={review.author.avatarUrl}
+              className="ring-2 ring-primary/20"
+            />
+          </Link>
           <div className="grid">
-            <span className="font-medium">{review.author.displayName}</span>
+            <Link
+              href={publicProfilePath(review.author.userId)}
+              className="w-fit font-medium underline-offset-4 hover:underline"
+            >
+              {review.author.displayName}
+            </Link>
             <Link
               href={reviewPath(placeSlug, review.id)}
               className="text-xs text-muted-foreground underline-offset-4 hover:underline"

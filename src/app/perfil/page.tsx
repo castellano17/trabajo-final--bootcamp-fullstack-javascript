@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 
 import { AvatarForm } from "@/components/profile/avatar-form";
@@ -11,6 +12,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { getCurrentUser } from "@/lib/auth/session";
+import { publicProfilePath } from "@/lib/profile/paths";
 
 export const metadata: Metadata = {
   title: "Tu perfil · ReseñIt",
@@ -24,7 +26,15 @@ export default async function ProfilePage() {
 
   return (
     <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-6 px-4 py-12">
-      <h1 className="font-heading text-2xl font-bold">Tu perfil</h1>
+      <div className="flex flex-wrap items-baseline justify-between gap-3">
+        <h1 className="font-heading text-2xl font-bold">Tu perfil</h1>
+        <Link
+          href={publicProfilePath(currentUser.id)}
+          className="text-sm font-medium text-primary hover:underline"
+        >
+          Ver mi perfil público
+        </Link>
+      </div>
       <Card>
         <CardHeader>
           <CardTitle>
