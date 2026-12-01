@@ -470,6 +470,12 @@
     // },
   },
 
+  "functions": {
+    "notify-moderators": {
+      "verify_jwt": false,
+    },
+  },
+
   "analytics": {
     "enabled": true,
     "port": 55327,

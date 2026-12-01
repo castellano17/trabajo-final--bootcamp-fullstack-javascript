@@ -10,14 +10,33 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { siteNavigation } from "@/lib/navigation";
+import { useUnreadNotifications } from "@/components/moderation/use-unread-notifications";
+import {
+  moderationLinkLabel,
+  moderationNavigationItem,
+  siteNavigation,
+} from "@/lib/navigation";
 
-type NavigationItem = { href: string; label: string };
+function ModerationMenuItem({
+  initialUnreadCount,
+}: {
+  initialUnreadCount: number;
+}) {
+  const unreadCount = useUnreadNotifications(initialUnreadCount);
+
+  return (
+    <DropdownMenuItem asChild>
+      <Link href={moderationNavigationItem.href}>
+        {moderationLinkLabel(unreadCount)}
+      </Link>
+    </DropdownMenuItem>
+  );
+}
 
 export function SiteMobileMenu({
-  accountItems = [],
+  initialModerationUnreadCount = null,
 }: {
-  accountItems?: NavigationItem[];
+  initialModerationUnreadCount?: number | null;
 }) {
   return (
     <DropdownMenu>
@@ -28,11 +47,16 @@ export function SiteMobileMenu({
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-48">
-        {[...siteNavigation, ...accountItems].map((item) => (
+        {siteNavigation.map((item) => (
           <DropdownMenuItem key={item.href} asChild>
             <Link href={item.href}>{item.label}</Link>
           </DropdownMenuItem>
         ))}
+        {initialModerationUnreadCount !== null && (
+          <ModerationMenuItem
+            initialUnreadCount={initialModerationUnreadCount}
+          />
+        )}
       </DropdownMenuContent>
     </DropdownMenu>
   );

@@ -6,13 +6,17 @@ import { SiteLogo } from "@/components/site-logo";
 import { SiteMobileMenu } from "@/components/site-mobile-menu";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { getCurrentUser, isModerator } from "@/lib/auth/session";
-import { moderationNavigationItem, siteNavigation } from "@/lib/navigation";
+import { siteNavigation } from "@/lib/navigation";
+import { countOwnUnreadNotifications } from "@/lib/reports/queries";
 
 async function AccountMobileMenu() {
   const currentUser = await getCurrentUser();
+  const initialModerationUnreadCount = isModerator(currentUser)
+    ? await countOwnUnreadNotifications()
+    : null;
   return (
     <SiteMobileMenu
-      accountItems={isModerator(currentUser) ? [moderationNavigationItem] : []}
+      initialModerationUnreadCount={initialModerationUnreadCount}
     />
   );
 }

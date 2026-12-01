@@ -190,6 +190,16 @@ La migración `add_reviews_to_realtime` suma `reviews` a la publicación `supaba
 | Ocultar una reseña denunciada o descartar denuncias | No        | No      | Sí        | Sí    |
 | Volver a mostrar una reseña oculta                  | No        | No      | Sí        | Sí    |
 
+### Aviso al moderador
+
+- Cada denuncia nueva dispara la Edge Function `notify-moderators` (`supabase/functions/notify-moderators/`). La llama `reportReview` justo después de guardar la denuncia, con la sesión del usuario.
+- La función verifica la sesión con `getClaims()` y comprueba que la denuncia sea de quien llama y siga pendiente. Después guarda un aviso por cada moderador y admin en `moderator_notifications`, con la clave secreta que Supabase le da (`SUPABASE_SECRET_KEYS`). Esa clave nunca llega a la app, y un usuario no puede crear avisos desde la app.
+- Responde 400 con un cuerpo inválido, 401 sin una sesión válida y 404 si la denuncia no existe, no es tuya o ya se resolvió. Llamarla dos veces con la misma denuncia no duplica avisos.
+- El header muestra "Moderación (N)" con los avisos sin leer, también en el menú del celular. El número se vuelve a pedir al cambiar de página, y abrir `/moderacion` marca como leídos los avisos de ese moderador, no los de los demás.
+- Si la función falla o todavía no está publicada, la denuncia queda guardada igual, el usuario ve el mismo mensaje y se registra `report.notify_failed`. El moderador igual la ve en la cola.
+- La función tiene `verify_jwt` apagado en `supabase/config.jsonc`, porque verifica la sesión en su código, como recomienda Supabase con las claves de firma nuevas. Corre en Deno, así que queda fuera del typecheck y del lint de Next.
+- En local la sirve `pnpm db:start`. Si el runtime de Edge Functions está apagado, `pnpm exec supabase functions serve` la levanta. En producción la publica `deploy-db`, después de las migraciones. La tabla la crea la migración `create_moderator_notifications`.
+
 Cómo se protege:
 
 - La política `Reporters read their own reports` deja a cada usuario leer solo sus denuncias, y solo el moderador y el admin leen todas.
@@ -234,6 +244,8 @@ La app escribe una línea JSON por evento de autenticación, de perfil, de gesti
 | `report.save_failed`                                                                     | warn        | Detectar denuncias repetidas (`23505`) o de reseñas que se ocultaron o borraron (`42501`, `23503`)                                                          |
 | `moderation.review_hidden`, `moderation.reports_dismissed`, `moderation.review_restored` | info        | Auditar qué moderador ocultó, descartó o volvió a mostrar cada reseña, y cuántas denuncias resolvió                                                         |
 | `moderation.action_failed`                                                               | warn        | Detectar acciones que llegaron tarde, como una reseña que otro moderador ya resolvió (`P0002`)                                                              |
+| `report.notify_failed`                                                                   | warn        | Detectar denuncias que se guardaron pero no avisaron al moderador, por ejemplo si la función no estaba publicada                                            |
+| `moderation.report_notified`, `moderation.report_notify_failed`                          | info / warn | Logs de la Edge Function: cuántos avisos dejó cada denuncia, o por qué falló, sin nombres ni correos                                                        |
 
 Qué no se registra y por qué: correos, contraseñas, tokens, cookies ni nombres de archivo. El logger descarta cualquier campo cuyo nombre contenga `email`, `password`, `token`, `secret` o `cookie`, aunque se le pase por error. Así los logs sirven para investigar incidentes sin convertirse en una fuga de datos personales.
 

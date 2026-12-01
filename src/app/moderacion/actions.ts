@@ -7,6 +7,7 @@ import type { FormState } from "@/lib/forms/form-state";
 import { logger } from "@/lib/logger";
 import { moderationPath } from "@/lib/navigation";
 import { placePath, reviewPath } from "@/lib/places/paths";
+import { countOwnUnreadNotifications } from "@/lib/reports/queries";
 import { reviewIdSchema } from "@/lib/reviews/schemas";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
@@ -148,4 +149,33 @@ export async function restoreReview(reviewId: string): Promise<FormState> {
   logger.info("moderation.review_restored", { userId, reviewId });
   await revalidateModeratedReview(supabase, reviewId);
   return { status: "success", message: "Reseña visible de nuevo." };
+}
+
+export async function countUnreadNotifications(): Promise<number> {
+  if (!(await signedInModeratorId())) {
+    return 0;
+  }
+  return countOwnUnreadNotifications();
+}
+
+export async function markNotificationsRead(): Promise<void> {
+  const userId = await signedInModeratorId();
+  if (!userId) {
+    return;
+  }
+
+  const supabase = await createSupabaseServerClient();
+  const { error } = await supabase
+    .from("moderator_notifications")
+    .update({ read_at: new Date().toISOString() })
+    .is("read_at", null);
+  if (error) {
+    logger.warn("moderation.action_failed", {
+      userId,
+      resolution: "notifications_read",
+      reason: error.code,
+    });
+    return;
+  }
+  revalidatePath(moderationPath);
 }

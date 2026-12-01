@@ -1,3 +1,5 @@
+import { cache } from "react";
+
 import { getCurrentUser } from "@/lib/auth/session";
 import {
   groupReportsByReview,
@@ -84,3 +86,15 @@ export async function listHiddenReviews() {
 export type HiddenReview = Awaited<
   ReturnType<typeof listHiddenReviews>
 >[number];
+
+export const countOwnUnreadNotifications = cache(async (): Promise<number> => {
+  const supabase = await createSupabaseServerClient();
+  const { count, error } = await supabase
+    .from("moderator_notifications")
+    .select("id", { count: "exact", head: true })
+    .is("read_at", null);
+  if (error) {
+    throw new Error(`Could not count unread notifications: ${error.code}`);
+  }
+  return count ?? 0;
+});
