@@ -174,6 +174,29 @@ Lo que no llega en vivo, y por qué:
 
 La migración `add_reviews_to_realtime` suma `reviews` a la publicación `supabase_realtime`, y en producción la aplica `deploy-db`. En CI, el job `e2e` arranca Supabase con Realtime para probarlo con dos navegadores.
 
+## Denuncias y moderación
+
+- Cualquier usuario con sesión puede denunciar la reseña de otra persona con "Denunciar", desde la página del lugar o desde el detalle. Elige un motivo ("Spam o publicidad", "Lenguaje ofensivo", "No habla del lugar", "Información falsa" u "Otro", que pide escribirlo), y el motivo se guarda como texto en `reports.reason`. Una vez enviada, el botón pasa a "Ya la denunciaste". Cada usuario denuncia una sola vez por reseña, y una reseña oculta no se puede denunciar.
+- El moderador y el admin ven "Moderación" en el header y entran a `/moderacion`. Cualquier otro usuario recibe "no encontrado", y un visitante va a iniciar sesión.
+- "Pendientes" muestra una fila por reseña denunciada, primero las que tienen más denuncias, con cada motivo y quién lo envió. "Ocultar reseña" acepta todas sus denuncias pendientes y oculta la reseña; "Descartar" las rechaza y la reseña sigue visible.
+- "Ocultas" lista las reseñas ocultas con "Volver a mostrar".
+- Al ocultar o volver a mostrar, el promedio y la cantidad del lugar se recalculan, y el autor ve el aviso de reseña oculta. Las denuncias nunca ocultan una reseña solas: siempre decide un moderador.
+
+| Acción                                              | Visitante | Usuario | Moderador | Admin |
+| --------------------------------------------------- | --------- | ------- | --------- | ----- |
+| Denunciar la reseña de otra persona (una vez)       | No        | Sí      | Sí        | Sí    |
+| Ver sus propias denuncias                           | No        | Sí      | Sí        | Sí    |
+| Ver todas las denuncias y quién las envió           | No        | No      | Sí        | Sí    |
+| Ocultar una reseña denunciada o descartar denuncias | No        | No      | Sí        | Sí    |
+| Volver a mostrar una reseña oculta                  | No        | No      | Sí        | Sí    |
+
+Cómo se protege:
+
+- La política `Reporters read their own reports` deja a cada usuario leer solo sus denuncias, y solo el moderador y el admin leen todas.
+- `resolve_review_reports` resuelve en una sola transacción todas las denuncias pendientes de una reseña, y exige el rol de moderador o admin. Si dos moderadores actúan a la vez, el segundo recibe "Esta reseña ya no tiene denuncias pendientes.". Al aceptar, un trigger oculta la reseña.
+- Las Server Actions de `/moderacion` revisan el rol antes de tocar la base, y la función lo vuelve a exigir.
+- La política y la función las crea la migración `add_own_reports_and_bulk_resolution`. En producción las aplica `deploy-db`.
+
 ## Logs
 
 La app escribe una línea JSON por evento de autenticación, de perfil, de gestión de lugares y de reseñas en la salida estándar, que Vercel muestra en **Logs**. Cada línea tiene `level`, `event`, `timestamp` y contexto como `userId` o `reason`:
@@ -187,26 +210,30 @@ La app escribe una línea JSON por evento de autenticación, de perfil, de gesti
 }
 ```
 
-| Evento                                                                                 | Nivel       | Para qué sirve                                                                                                                                              |
-| -------------------------------------------------------------------------------------- | ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `auth.sign_up.requested`, `auth.sign_up.confirmed`                                     | info        | Medir cuántos registros llegan a confirmarse                                                                                                                |
-| `auth.sign_in.succeeded`, `auth.sign_out`                                              | info        | Auditar el acceso de cada usuario                                                                                                                           |
-| `auth.sign_in.failed`                                                                  | warn        | Detectar intentos de fuerza bruta (`invalid_credentials`) o cuentas sin confirmar                                                                           |
-| `auth.sign_up.failed`, `auth.confirmation.resend_failed`, `auth.password_reset.failed` | warn        | Detectar CAPTCHA fallidos o límites de envío alcanzados                                                                                                     |
-| `auth.confirmation.resent`, `auth.password_reset.requested`                            | info        | Seguir los envíos de correo cuando alguien dice que no le llegó                                                                                             |
-| `auth.password_reset.verified`, `auth.password.updated`, `auth.password.update_failed` | info / warn | Auditar los cambios de contraseña                                                                                                                           |
-| `auth.confirm.failed`                                                                  | warn        | Detectar enlaces vencidos o manipulados (`otp_expired`, `malformed_link`)                                                                                   |
-| `profile.display_name.updated`, `profile.avatar.updated`, `profile.avatar.removed`     | info        | Auditar los cambios de perfil                                                                                                                               |
-| `profile.avatar.rejected`                                                              | warn        | Detectar archivos que no son imágenes (`unsupported_type`) o demasiado grandes (`too_large`)                                                                |
-| `profile.update.failed`                                                                | warn        | Detectar fallos al guardar en la base o en Storage, incluido un avatar anterior que no se pudo borrar                                                       |
-| `place.created`, `place.updated`, `place.deleted`                                      | info        | Auditar qué admin cambió el catálogo de lugares y cuándo                                                                                                    |
-| `place.save_failed`                                                                    | warn        | Detectar fallos al guardar o borrar un lugar, incluidas las fotos que no se pudieron leer (`photo_read_failed`) o borrar del bucket (`photo_delete_failed`) |
-| `review.created`, `review.updated`, `review.deleted`                                   | info        | Auditar quién publicó, cambió o borró cada reseña                                                                                                           |
-| `review.photo.rejected`                                                                | warn        | Detectar fotos que no son imágenes (`unsupported_type`), demasiado grandes (`too_large`) o de más (`too_many`)                                              |
-| `review.save_failed`, `review.delete_failed`                                           | warn        | Detectar fallos al guardar o borrar una reseña, como una reseña duplicada (`23505`) o una foto que no se pudo subir o borrar                                |
-| `comment.created`, `comment.updated`, `comment.deleted`                                | info        | Auditar quién comentó, editó o borró cada comentario                                                                                                        |
-| `comment.save_failed`                                                                  | warn        | Detectar fallos al comentar, editar o borrar, como una reseña que se ocultó o se borró mientras alguien escribía (`42501`, `23503`)                         |
-| `review.vote_failed`                                                                   | warn        | Detectar fallos al marcar o desmarcar una reseña como útil                                                                                                  |
+| Evento                                                                                   | Nivel       | Para qué sirve                                                                                                                                              |
+| ---------------------------------------------------------------------------------------- | ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `auth.sign_up.requested`, `auth.sign_up.confirmed`                                       | info        | Medir cuántos registros llegan a confirmarse                                                                                                                |
+| `auth.sign_in.succeeded`, `auth.sign_out`                                                | info        | Auditar el acceso de cada usuario                                                                                                                           |
+| `auth.sign_in.failed`                                                                    | warn        | Detectar intentos de fuerza bruta (`invalid_credentials`) o cuentas sin confirmar                                                                           |
+| `auth.sign_up.failed`, `auth.confirmation.resend_failed`, `auth.password_reset.failed`   | warn        | Detectar CAPTCHA fallidos o límites de envío alcanzados                                                                                                     |
+| `auth.confirmation.resent`, `auth.password_reset.requested`                              | info        | Seguir los envíos de correo cuando alguien dice que no le llegó                                                                                             |
+| `auth.password_reset.verified`, `auth.password.updated`, `auth.password.update_failed`   | info / warn | Auditar los cambios de contraseña                                                                                                                           |
+| `auth.confirm.failed`                                                                    | warn        | Detectar enlaces vencidos o manipulados (`otp_expired`, `malformed_link`)                                                                                   |
+| `profile.display_name.updated`, `profile.avatar.updated`, `profile.avatar.removed`       | info        | Auditar los cambios de perfil                                                                                                                               |
+| `profile.avatar.rejected`                                                                | warn        | Detectar archivos que no son imágenes (`unsupported_type`) o demasiado grandes (`too_large`)                                                                |
+| `profile.update.failed`                                                                  | warn        | Detectar fallos al guardar en la base o en Storage, incluido un avatar anterior que no se pudo borrar                                                       |
+| `place.created`, `place.updated`, `place.deleted`                                        | info        | Auditar qué admin cambió el catálogo de lugares y cuándo                                                                                                    |
+| `place.save_failed`                                                                      | warn        | Detectar fallos al guardar o borrar un lugar, incluidas las fotos que no se pudieron leer (`photo_read_failed`) o borrar del bucket (`photo_delete_failed`) |
+| `review.created`, `review.updated`, `review.deleted`                                     | info        | Auditar quién publicó, cambió o borró cada reseña                                                                                                           |
+| `review.photo.rejected`                                                                  | warn        | Detectar fotos que no son imágenes (`unsupported_type`), demasiado grandes (`too_large`) o de más (`too_many`)                                              |
+| `review.save_failed`, `review.delete_failed`                                             | warn        | Detectar fallos al guardar o borrar una reseña, como una reseña duplicada (`23505`) o una foto que no se pudo subir o borrar                                |
+| `comment.created`, `comment.updated`, `comment.deleted`                                  | info        | Auditar quién comentó, editó o borró cada comentario                                                                                                        |
+| `comment.save_failed`                                                                    | warn        | Detectar fallos al comentar, editar o borrar, como una reseña que se ocultó o se borró mientras alguien escribía (`42501`, `23503`)                         |
+| `review.vote_failed`                                                                     | warn        | Detectar fallos al marcar o desmarcar una reseña como útil                                                                                                  |
+| `report.created`                                                                         | info        | Auditar quién denunció cada reseña                                                                                                                          |
+| `report.save_failed`                                                                     | warn        | Detectar denuncias repetidas (`23505`) o de reseñas que se ocultaron o borraron (`42501`, `23503`)                                                          |
+| `moderation.review_hidden`, `moderation.reports_dismissed`, `moderation.review_restored` | info        | Auditar qué moderador ocultó, descartó o volvió a mostrar cada reseña, y cuántas denuncias resolvió                                                         |
+| `moderation.action_failed`                                                               | warn        | Detectar acciones que llegaron tarde, como una reseña que otro moderador ya resolvió (`P0002`)                                                              |
 
 Qué no se registra y por qué: correos, contraseñas, tokens, cookies ni nombres de archivo. El logger descarta cualquier campo cuyo nombre contenga `email`, `password`, `token`, `secret` o `cookie`, aunque se le pase por error. Así los logs sirven para investigar incidentes sin convertirse en una fuga de datos personales.
 

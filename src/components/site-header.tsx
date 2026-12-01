@@ -5,7 +5,17 @@ import { HeaderAccount } from "@/components/header-account";
 import { SiteLogo } from "@/components/site-logo";
 import { SiteMobileMenu } from "@/components/site-mobile-menu";
 import { ThemeToggle } from "@/components/theme-toggle";
-import { siteNavigation } from "@/lib/navigation";
+import { getCurrentUser, isModerator } from "@/lib/auth/session";
+import { moderationNavigationItem, siteNavigation } from "@/lib/navigation";
+
+async function AccountMobileMenu() {
+  const currentUser = await getCurrentUser();
+  return (
+    <SiteMobileMenu
+      accountItems={isModerator(currentUser) ? [moderationNavigationItem] : []}
+    />
+  );
+}
 
 export function SiteHeader() {
   return (
@@ -35,7 +45,9 @@ export function SiteHeader() {
             </Suspense>
           </nav>
           <ThemeToggle />
-          <SiteMobileMenu />
+          <Suspense fallback={<SiteMobileMenu />}>
+            <AccountMobileMenu />
+          </Suspense>
         </div>
       </div>
     </header>

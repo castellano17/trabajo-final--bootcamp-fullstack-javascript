@@ -2,6 +2,7 @@ import { MessageCircle, ThumbsUp } from "lucide-react";
 import Link from "next/link";
 
 import { CommentList } from "@/components/comments/comment-list";
+import { ReportReviewDialog } from "@/components/reports/report-review-dialog";
 import { RatingStars } from "@/components/places/rating-stars";
 import { HelpfulVoteButton } from "@/components/reviews/helpful-vote-button";
 import { ReviewPhotos } from "@/components/reviews/review-photos";
@@ -17,6 +18,7 @@ type ReviewCardProps = {
   review: ReviewSummary;
   placeSlug: string;
   hasVoted: boolean;
+  hasReported: boolean;
   isSignedIn: boolean;
   returnPath: string;
   showCommentPreview?: boolean;
@@ -89,6 +91,7 @@ export function ReviewCard({
   review,
   placeSlug,
   hasVoted,
+  hasReported,
   isSignedIn,
   returnPath,
   showCommentPreview = false,
@@ -136,6 +139,14 @@ export function ReviewCard({
                 Comentar
               </Link>
             </Button>
+            {isSignedIn && !review.isOwn && (
+              <div className="ml-auto">
+                <ReportReviewDialog
+                  reviewId={review.id}
+                  hasReported={hasReported}
+                />
+              </div>
+            )}
           </div>
           {showCommentPreview && (
             <CommentPreview review={review} placeSlug={placeSlug} />

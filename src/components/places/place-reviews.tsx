@@ -5,6 +5,7 @@ import { getCurrentUser } from "@/lib/auth/session";
 import { placePath } from "@/lib/places/paths";
 import { listPlaceReviews } from "@/lib/places/queries";
 import { buildRatingDistribution } from "@/lib/places/rating-distribution";
+import { listOwnReportedReviewIds } from "@/lib/reports/queries";
 import { listOwnHelpfulVotes } from "@/lib/reviews/queries";
 
 const skeletonReviewCount = 3;
@@ -26,9 +27,11 @@ export async function PlaceReviews({
     listPlaceReviews(placeId),
     getCurrentUser(),
   ]);
-  const votedReviewIds = new Set(
-    await listOwnHelpfulVotes(reviews.map((review) => review.id)),
-  );
+  const reviewIds = reviews.map((review) => review.id);
+  const [votedReviewIds, reportedReviewIds] = await Promise.all([
+    listOwnHelpfulVotes(reviewIds).then((ids) => new Set(ids)),
+    listOwnReportedReviewIds(reviewIds).then((ids) => new Set(ids)),
+  ]);
   const distribution = buildRatingDistribution(
     reviews.map((review) => review.rating),
   );
@@ -52,6 +55,7 @@ export async function PlaceReviews({
                 review={review}
                 placeSlug={placeSlug}
                 hasVoted={votedReviewIds.has(review.id)}
+                hasReported={reportedReviewIds.has(review.id)}
                 isSignedIn={currentUser !== null}
                 returnPath={placePath(placeSlug)}
                 showCommentPreview
