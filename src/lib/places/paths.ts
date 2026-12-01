@@ -14,6 +14,17 @@ export function placeQrPath(slug: string): string {
   return `${placePath(slug)}/qr`;
 }
 
+export function reviewPath(placeSlug: string, reviewId: string): string {
+  return `${placePath(placeSlug)}/resenas/${reviewId}`;
+}
+
+export function reviewCommentFormPath(
+  placeSlug: string,
+  reviewId: string,
+): string {
+  return `${reviewPath(placeSlug, reviewId)}#comentar`;
+}
+
 export function googleMapsUrl({
   mapsUrl,
   address,

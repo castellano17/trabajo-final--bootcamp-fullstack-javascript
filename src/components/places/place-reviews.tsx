@@ -1,57 +1,34 @@
-import { RatingStars } from "@/components/places/rating-stars";
 import { RatingSummary } from "@/components/places/rating-summary";
-import { ReviewPhotos } from "@/components/reviews/review-photos";
+import { ReviewCard } from "@/components/reviews/review-card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { UserAvatar } from "@/components/user-avatar";
-import { formatReviewDate } from "@/lib/places/format";
-import { listPlaceReviews, type PlaceReview } from "@/lib/places/queries";
+import { getCurrentUser } from "@/lib/auth/session";
+import { placePath } from "@/lib/places/paths";
+import { listPlaceReviews } from "@/lib/places/queries";
 import { buildRatingDistribution } from "@/lib/places/rating-distribution";
+import { listOwnHelpfulVotes } from "@/lib/reviews/queries";
 
 const skeletonReviewCount = 3;
 
 type PlaceReviewsProps = {
   placeId: string;
+  placeSlug: string;
   averageRating: number;
   reviewCount: number;
 };
 
-function ReviewItem({ review }: { review: PlaceReview }) {
-  return (
-    <article className="overflow-hidden rounded-xl bg-card ring-1 ring-foreground/10">
-      <p className="p-5 leading-relaxed">{review.body}</p>
-      <ReviewPhotos
-        photos={review.photos}
-        authorName={review.author.displayName}
-      />
-      <footer className="flex items-center justify-between gap-3 border-t bg-muted/50 px-5 py-3 max-sm:flex-col max-sm:items-start">
-        <div className="flex items-center gap-3">
-          <UserAvatar
-            displayName={review.author.displayName}
-            avatarUrl={review.author.avatarUrl}
-            className="ring-2 ring-primary/20"
-          />
-          <div className="grid">
-            <span className="font-medium">{review.author.displayName}</span>
-            <time
-              dateTime={review.createdAt}
-              className="text-xs text-muted-foreground"
-            >
-              {formatReviewDate(review.createdAt)}
-            </time>
-          </div>
-        </div>
-        <RatingStars rating={review.rating} />
-      </footer>
-    </article>
-  );
-}
-
 export async function PlaceReviews({
   placeId,
+  placeSlug,
   averageRating,
   reviewCount,
 }: PlaceReviewsProps) {
-  const reviews = await listPlaceReviews(placeId);
+  const [reviews, currentUser] = await Promise.all([
+    listPlaceReviews(placeId),
+    getCurrentUser(),
+  ]);
+  const votedReviewIds = new Set(
+    await listOwnHelpfulVotes(reviews.map((review) => review.id)),
+  );
   const distribution = buildRatingDistribution(
     reviews.map((review) => review.rating),
   );
@@ -71,7 +48,14 @@ export async function PlaceReviews({
         <ul className="grid gap-4">
           {reviews.map((review) => (
             <li key={review.id}>
-              <ReviewItem review={review} />
+              <ReviewCard
+                review={review}
+                placeSlug={placeSlug}
+                hasVoted={votedReviewIds.has(review.id)}
+                isSignedIn={currentUser !== null}
+                returnPath={placePath(placeSlug)}
+                showCommentPreview
+              />
             </li>
           ))}
         </ul>

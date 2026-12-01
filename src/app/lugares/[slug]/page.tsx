@@ -87,6 +87,7 @@ export default async function PlacePage({
         <Suspense fallback={<PlaceReviewsSkeleton />}>
           <PlaceReviews
             placeId={place.id}
+            placeSlug={place.slug}
             averageRating={place.average_rating}
             reviewCount={place.review_count}
           />

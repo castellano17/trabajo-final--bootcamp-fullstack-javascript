@@ -1,6 +1,6 @@
 begin;
 
-select plan(15);
+select plan(16);
 
 select tests.create_user('10000000-0000-0000-0000-000000000001', 'ana@test.local');
 select tests.create_user('10000000-0000-0000-0000-000000000002', 'beto@test.local');
@@ -134,6 +134,16 @@ select is(
   5.00,
   'hiding a review recalculates the place rating'
 );
+
+select tests.authenticate_as('10000000-0000-0000-0000-000000000003');
+select throws_ok(
+  $$ insert into public.review_votes (review_id, user_id)
+     values ('30000000-0000-0000-0000-000000000002', '10000000-0000-0000-0000-000000000003') $$,
+  '42501',
+  null,
+  'a user cannot vote a hidden review'
+);
+select tests.clear_authentication();
 
 select tests.authenticate_as('10000000-0000-0000-0000-000000000001');
 select lives_ok(

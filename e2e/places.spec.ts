@@ -139,7 +139,7 @@ test.describe("place page", () => {
     await expect(
       firstReview.getByRole("img", { name: /de 5 estrellas/ }),
     ).toBeVisible();
-    await expect(firstReview.locator("time")).toBeVisible();
+    await expect(firstReview.locator("footer time")).toBeVisible();
   });
 
   test("a hidden review never shows, not even to a moderator, and an empty place says it has no reviews", async ({

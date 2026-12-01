@@ -29,3 +29,5 @@ export const reviewFormSchema = z.object({
 });
 
 export type ReviewForm = z.infer<typeof reviewFormSchema>;
+
+export const reviewIdSchema = z.guid();

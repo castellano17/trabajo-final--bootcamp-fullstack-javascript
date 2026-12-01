@@ -1,5 +1,7 @@
 "use client";
 
+import type { ComponentProps } from "react";
+
 import { FormStatusMessage } from "@/components/forms/form-status-message";
 import { SubmitButton } from "@/components/forms/submit-button";
 import {
@@ -21,6 +23,7 @@ import { Button } from "@/components/ui/button";
 type DeleteConfirmDialogProps = {
   action: FormAction;
   triggerAccessibleLabel?: string;
+  triggerSize?: ComponentProps<typeof Button>["size"];
   title: string;
   description: string;
   confirmLabel: string;
@@ -29,6 +32,7 @@ type DeleteConfirmDialogProps = {
 export function DeleteConfirmDialog({
   action,
   triggerAccessibleLabel,
+  triggerSize,
   title,
   description,
   confirmLabel,
@@ -38,7 +42,11 @@ export function DeleteConfirmDialog({
   return (
     <AlertDialog>
       <AlertDialogTrigger asChild>
-        <Button variant="destructive" aria-label={triggerAccessibleLabel}>
+        <Button
+          variant="destructive"
+          size={triggerSize}
+          aria-label={triggerAccessibleLabel}
+        >
           Borrar
         </Button>
       </AlertDialogTrigger>
