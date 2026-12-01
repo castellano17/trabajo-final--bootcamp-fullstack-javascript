@@ -268,11 +268,11 @@ test("the dialog works with the keyboard: focus stays inside, Enter opens the fi
   request,
 }) => {
   await signInToProfile(page, request, "avatar-keyboard");
+  const fileChooserPromise = page.waitForEvent("filechooser");
   const dialog = await openAvatarDialog(page);
   await expect(dialog.locator(":focus")).toHaveCount(1);
 
   await dropZone(dialog).focus();
-  const fileChooserPromise = page.waitForEvent("filechooser");
   await page.keyboard.press("Enter");
   const fileChooser = await fileChooserPromise;
   await fileChooser.setFiles(avatarFixture);
