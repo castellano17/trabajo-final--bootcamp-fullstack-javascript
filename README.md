@@ -4,6 +4,30 @@ Plataforma de reseñas de taquerías: descubre taquerías, publica reseñas con 
 
 Trabajo final del Bootcamp Fullstack JavaScript.
 
+Producción: <https://trabajo-final-bootcamp-fullstack-ja.vercel.app> · [Demo en video](#demo)
+
+## Índice
+
+- [Requisitos](#requisitos)
+- [Correr en local](#correr-en-local)
+- [Variables de entorno](#variables-de-entorno)
+- [Autenticación](#autenticación)
+- [Perfil y avatares](#perfil-y-avatares)
+- [Lugares](#lugares)
+- [Reseñas](#reseñas)
+- [Compartir un lugar](#compartir-un-lugar)
+- [Comentarios y votos](#comentarios-y-votos)
+- [Tiempo real](#tiempo-real)
+- [Denuncias y moderación](#denuncias-y-moderación)
+- [Permisos por rol (RLS)](#permisos-por-rol-rls)
+- [Modelo de datos](#modelo-de-datos)
+- [Decisiones de diseño](#decisiones-de-diseño)
+- [Logs](#logs)
+- [Base de datos local](#base-de-datos-local)
+- [Demo](#demo)
+- [Próximas mejoras](#próximas-mejoras)
+- [Créditos de las fotos](#créditos-de-las-fotos)
+
 ## Requisitos
 
 - Node.js 24 (versión fijada en `.nvmrc`)
@@ -84,10 +108,7 @@ Vercel (proyecto → **Settings → Environment Variables**): crear las tres var
 - `/lugares` lista las taquerías de 12 en 12, ordenadas por mejor promedio, luego por más reseñas y luego por nombre. Se pueden filtrar por categoría y buscar por nombre; los filtros viven en la URL (`?categoria=birria&q=don&pagina=2`), así que un enlace filtrado se puede compartir y funciona sin JavaScript.
 - `/lugares/<slug>` (por ejemplo `/lugares/tacos-el-guero`) muestra la ficha del lugar de inmediato, y las reseñas visibles llegan después con `Suspense` mientras se ve un esqueleto de carga. Las reseñas ocultas por moderación no aparecen para nadie en esta página.
 
-| Acción                                 | Visitante | Usuario | Moderador | Admin |
-| -------------------------------------- | --------- | ------- | --------- | ----- |
-| Ver el listado y la página de un lugar | Sí        | Sí      | Sí        | Sí    |
-| Crear, editar y borrar lugares         | No        | No      | No        | Sí    |
+Quién puede hacer qué, y cómo lo exige la base: ver [Permisos por rol (RLS)](#permisos-por-rol-rls).
 
 Cómo se protege la gestión:
 
@@ -112,11 +133,7 @@ Fotos:
 - Si una subida falla, la Server Action borra los archivos que alcanzó a subir y, si la reseña era nueva, también la reseña. Al quitar una foto o borrar la reseña, también se borran sus archivos del bucket.
 - La tarjeta de cada reseña muestra las miniaturas. Al tocar una, se abre una galería en esa foto: se pasa de una a otra con las flechas, deslizando con el dedo, con ← y → o tocando las miniaturas de abajo, y se detiene en la primera y en la última (`Carousel` de shadcn, con `embla-carousel-react`). Con una sola foto, se ve solo esa foto, sin controles.
 
-| Acción                                     | Visitante | Usuario | Moderador | Admin |
-| ------------------------------------------ | --------- | ------- | --------- | ----- |
-| Ver las reseñas visibles y sus fotos       | Sí        | Sí      | Sí        | Sí    |
-| Publicar, editar y borrar su propia reseña | No        | Sí      | Sí        | Sí    |
-| Editar o borrar la reseña de otra persona  | No        | No      | No        | No    |
+Quién puede hacer qué, y cómo lo exige la base: ver [Permisos por rol (RLS)](#permisos-por-rol-rls).
 
 Cómo se protegen las fotos:
 
@@ -144,14 +161,7 @@ Cómo se protegen las fotos:
 - Si la reseña se oculta o se borra mientras alguien escribe, el formulario avisa "Esta reseña ya no acepta comentarios.".
 - El detalle de una reseña oculta muestra "no encontrado" a los demás. Su autor, los moderadores y el admin la ven con un aviso, sin "Útil" ni formulario.
 
-| Acción                                          | Visitante | Usuario | Moderador | Admin |
-| ----------------------------------------------- | --------- | ------- | --------- | ----- |
-| Ver los comentarios y votos de reseñas visibles | Sí        | Sí      | Sí        | Sí    |
-| Comentar una reseña visible                     | No        | Sí      | Sí        | Sí    |
-| Editar y borrar sus propios comentarios         | No        | Sí      | Sí        | Sí    |
-| Editar o borrar el comentario de otra persona   | No        | No      | No        | No    |
-| Marcar como útil la reseña de otra persona      | No        | Sí      | Sí        | Sí    |
-| Marcar como útil su propia reseña o una oculta  | No        | No      | No        | No    |
+Quién puede hacer qué, y cómo lo exige la base: ver [Permisos por rol (RLS)](#permisos-por-rol-rls).
 
 Cómo se protegen:
 
@@ -182,13 +192,7 @@ La migración `add_reviews_to_realtime` suma `reviews` a la publicación `supaba
 - "Ocultas" lista las reseñas ocultas con "Volver a mostrar".
 - Al ocultar o volver a mostrar, el promedio y la cantidad del lugar se recalculan, y el autor ve el aviso de reseña oculta. Las denuncias nunca ocultan una reseña solas: siempre decide un moderador.
 
-| Acción                                              | Visitante | Usuario | Moderador | Admin |
-| --------------------------------------------------- | --------- | ------- | --------- | ----- |
-| Denunciar la reseña de otra persona (una vez)       | No        | Sí      | Sí        | Sí    |
-| Ver sus propias denuncias                           | No        | Sí      | Sí        | Sí    |
-| Ver todas las denuncias y quién las envió           | No        | No      | Sí        | Sí    |
-| Ocultar una reseña denunciada o descartar denuncias | No        | No      | Sí        | Sí    |
-| Volver a mostrar una reseña oculta                  | No        | No      | Sí        | Sí    |
+Quién puede hacer qué, y cómo lo exige la base: ver [Permisos por rol (RLS)](#permisos-por-rol-rls).
 
 ### Aviso al moderador
 
@@ -206,6 +210,243 @@ Cómo se protege:
 - `resolve_review_reports` resuelve en una sola transacción todas las denuncias pendientes de una reseña, y exige el rol de moderador o admin. Si dos moderadores actúan a la vez, el segundo recibe "Esta reseña ya no tiene denuncias pendientes.". Al aceptar, un trigger oculta la reseña.
 - Las Server Actions de `/moderacion` revisan el rol antes de tocar la base, y la función lo vuelve a exigir.
 - La política y la función las crea la migración `add_own_reports_and_bulk_resolution`. En producción las aplica `deploy-db`.
+
+## Permisos por rol (RLS)
+
+Los permisos viven en la base, no solo en la interfaz. Aunque alguien llame a la API de Supabase directamente, con la clave publicable y su sesión, solo puede hacer lo que dicen estas tablas.
+
+- Todas las tablas tienen Row Level Security activado. Se parte de `revoke all` y se dan grants explícitos; para escribir, columna por columna. Así ningún rol escribe un promedio, un contador, un slug o `is_hidden` por su cuenta.
+- Postgres ve dos roles: `anon` (visitante, sin sesión) y `authenticated` (con sesión). El rol de la app (usuario, moderador o admin) vive en `profiles.role`, y las políticas lo leen con `private.current_user_role()`, una función `security definer` con `search_path` vacío. Nunca se usa `user_metadata`, que el propio usuario puede editar.
+- Nadie cambia su propio rol: `role` no tiene grant de `update`, y el trigger `guard_profile_role` lo vuelve a impedir. Solo `set_user_role`, que exige ser admin.
+- En el servidor, la sesión se valida con `getClaims()`. Las Server Actions revisan el rol (`isAdmin()`, `isModerator()`) antes de tocar la base, y RLS queda como última barrera.
+- Los roles suman permisos: el moderador y el admin pueden todo lo que puede un usuario.
+
+### `profiles`
+
+| Acción | Visitante | Usuario                               | Moderador | Admin |
+| ------ | --------- | ------------------------------------- | --------- | ----- |
+| Leer   | Sí        | Sí                                    | Sí        | Sí    |
+| Crear  | No        | No: lo crea un trigger al registrarse | No        | No    |
+| Editar | No        | Solo el suyo: nombre y avatar         | Igual     | Igual |
+| Borrar | No        | No                                    | No        | No    |
+
+Por qué: el nombre y el avatar se muestran junto a cada reseña, así que son públicos. El perfil lo crea el trigger `handle_new_user` al registrarse, y el rol nunca se edita desde la app.
+
+### `places`
+
+| Acción | Visitante | Usuario | Moderador | Admin                                                          |
+| ------ | --------- | ------- | --------- | -------------------------------------------------------------- |
+| Leer   | Sí        | Sí      | Sí        | Sí                                                             |
+| Crear  | No        | No      | No        | Sí                                                             |
+| Editar | No        | No      | No        | Sí: nombre, categoría, descripción, dirección y enlace de Maps |
+| Borrar | No        | No      | No        | Sí                                                             |
+
+Por qué: el catálogo es público y solo el admin lo gestiona. El promedio y la cantidad de reseñas los escribe un trigger, y el slug no se puede editar, para que los QR impresos no se rompan.
+
+### `reviews`
+
+| Acción                     | Visitante     | Usuario                         | Moderador                           | Admin |
+| -------------------------- | ------------- | ------------------------------- | ----------------------------------- | ----- |
+| Leer                       | Solo visibles | Visibles y las suyas ocultas    | Todas, incluidas las ocultas        | Igual |
+| Crear                      | No            | Una por lugar, a su nombre      | Igual                               | Igual |
+| Editar                     | No            | Solo las suyas: puntaje y texto | Igual (nunca ajenas)                | Igual |
+| Borrar                     | No            | Solo las suyas                  | Igual (nunca ajenas)                | Igual |
+| Ocultar o volver a mostrar | No            | No                              | Sí, con las funciones de moderación | Sí    |
+
+Por qué: cada quien responde por su reseña. Una reseña oculta desaparece para el público, pero su autor la sigue viendo para entender qué pasó, y el moderador para poder revisarla. `is_hidden` no tiene grant de `update`: solo cambia con las funciones de moderación.
+
+### `review_photos`
+
+| Acción | Visitante                     | Usuario                                                           | Moderador | Admin |
+| ------ | ----------------------------- | ----------------------------------------------------------------- | --------- | ----- |
+| Leer   | De las reseñas que puede leer | Igual                                                             | Igual     | Igual |
+| Crear  | No                            | En sus reseñas, con la ruta `<su id>/<id de la reseña>/`, hasta 3 | Igual     | Igual |
+| Editar | No                            | No                                                                | No        | No    |
+| Borrar | No                            | De sus reseñas                                                    | Igual     | Igual |
+
+Por qué: la ruta obligatoria impide registrar como propia la foto de otra persona, y las fotos de una reseña oculta dejan de listarse junto con ella.
+
+### `comments`
+
+| Acción | Visitante                     | Usuario                          | Moderador | Admin |
+| ------ | ----------------------------- | -------------------------------- | --------- | ----- |
+| Leer   | De las reseñas que puede leer | Igual                            | Igual     | Igual |
+| Crear  | No                            | En reseñas visibles, a su nombre | Igual     | Igual |
+| Editar | No                            | Solo los suyos: el texto         | Igual     | Igual |
+| Borrar | No                            | Solo los suyos                   | Igual     | Igual |
+
+Por qué: leer un comentario depende de poder leer su reseña, así que los de una reseña oculta tampoco salen por la API. Nadie modera comentarios ajenos: la consigna solo pide ocultar reseñas.
+
+### `review_votes`
+
+| Acción | Visitante                     | Usuario                                            | Moderador | Admin |
+| ------ | ----------------------------- | -------------------------------------------------- | --------- | ----- |
+| Leer   | De las reseñas que puede leer | Igual                                              | Igual     | Igual |
+| Crear  | No                            | En reseñas visibles de otros, a su nombre, una vez | Igual     | Igual |
+| Editar | No                            | No                                                 | No        | No    |
+| Borrar | No                            | Solo sus votos                                     | Igual     | Igual |
+
+Por qué: votar tu propia reseña inflaría su contador, y votar una oculta no tiene sentido. El contador `helpful_count` lo mantiene un trigger.
+
+### `reports`
+
+| Acción | Visitante | Usuario                               | Moderador                                         | Admin |
+| ------ | --------- | ------------------------------------- | ------------------------------------------------- | ----- |
+| Leer   | No        | Solo las suyas                        | Todas, con quién las envió                        | Igual |
+| Crear  | No        | En reseñas visibles de otros, una vez | Igual                                             | Igual |
+| Editar | No        | No                                    | Solo resolverlas, con las funciones de moderación | Igual |
+| Borrar | No        | No                                    | No                                                | No    |
+
+Por qué: quién denunció a quién solo lo ven quienes moderan. Cada usuario ve sus denuncias para saber que ya denunció una reseña, y las denuncias quedan como historial.
+
+### `moderator_notifications`
+
+| Acción | Visitante | Usuario                           | Moderador                    | Admin |
+| ------ | --------- | --------------------------------- | ---------------------------- | ----- |
+| Leer   | No        | Solo los suyos (no recibe avisos) | Solo los suyos               | Igual |
+| Crear  | No        | No                                | No                           | No    |
+| Editar | No        | No                                | Marcar los suyos como leídos | Igual |
+| Borrar | No        | No                                | No                           | No    |
+
+Por qué: los avisos los crea solo la Edge Function `notify-moderators`, con la clave secreta, así que nadie puede llenar de avisos a los moderadores desde la app. Se borran solos con su denuncia.
+
+### Storage
+
+| Bucket          | Leer                       | Subir y borrar                                                                  |
+| --------------- | -------------------------- | ------------------------------------------------------------------------------- |
+| `avatars`       | Público, con la URL exacta | Solo en la carpeta propia (`avatars/<su id>/`); también reemplazar              |
+| `review-photos` | Público, con la URL exacta | Solo en la carpeta propia; el admin además borra cualquiera, al borrar un lugar |
+
+Por qué: los archivos se leen por URL para que las páginas sean rápidas, y sus nombres son UUIDs que no se pueden adivinar. Escribir siempre queda limitado a la carpeta de cada usuario.
+
+### Funciones de moderación
+
+| Función                                  | Quién puede ejecutarla             | Qué hace                                                         |
+| ---------------------------------------- | ---------------------------------- | ---------------------------------------------------------------- |
+| `set_review_hidden(review, hidden)`      | Moderador y admin                  | Oculta una reseña o la vuelve a mostrar                          |
+| `resolve_report(report, status)`         | Moderador y admin                  | Acepta o rechaza una denuncia; aceptar oculta la reseña          |
+| `resolve_review_reports(review, status)` | Moderador y admin                  | Resuelve de una vez todas las denuncias pendientes de una reseña |
+| `set_user_role(user, role)`              | Admin, y nunca sobre su propio rol | Cambia el rol de otro usuario                                    |
+
+Son funciones `security definer` que revisan el rol por dentro, y un visitante no puede ejecutar ninguna. Las funciones internas viven en el esquema `private`, que la API no expone.
+
+## Modelo de datos
+
+```mermaid
+erDiagram
+    profiles ||--o{ reviews : escribe
+    places ||--o{ reviews : recibe
+    profiles |o--o{ places : "crea (created_by)"
+    reviews ||--o{ review_photos : tiene
+    reviews ||--o{ comments : recibe
+    profiles ||--o{ comments : escribe
+    reviews ||--o{ review_votes : recibe
+    profiles ||--o{ review_votes : vota
+    reviews ||--o{ reports : recibe
+    profiles ||--o{ reports : "denuncia (reported_by)"
+    profiles |o--o{ reports : "resuelve (resolved_by)"
+    reports ||--o{ moderator_notifications : genera
+    profiles ||--o{ moderator_notifications : recibe
+
+    profiles {
+        uuid id PK "mismo id que auth.users"
+        text display_name
+        text avatar_url "ruta en el bucket avatars"
+        user_role role "user, moderator, admin"
+    }
+    places {
+        uuid id PK
+        text slug UK "no cambia nunca"
+        text name
+        place_category category
+        text description
+        text address
+        text maps_url
+        numeric average_rating "lo calcula un trigger"
+        int review_count "lo calcula un trigger"
+        uuid created_by FK
+    }
+    reviews {
+        uuid id PK
+        uuid place_id FK
+        uuid user_id FK
+        smallint rating "de 1 a 5"
+        text body
+        boolean is_hidden
+        int helpful_count "lo calcula un trigger"
+        int comment_count "lo calcula un trigger"
+    }
+    review_photos {
+        uuid id PK
+        uuid review_id FK
+        text storage_path UK "ruta en el bucket review-photos"
+    }
+    comments {
+        uuid id PK
+        uuid review_id FK
+        uuid user_id FK
+        text body
+    }
+    review_votes {
+        uuid review_id PK, FK
+        uuid user_id PK, FK
+    }
+    reports {
+        uuid id PK
+        uuid review_id FK
+        uuid reported_by FK
+        text reason
+        report_status status "pending, accepted, rejected"
+        uuid resolved_by FK
+        timestamptz resolved_at
+    }
+    moderator_notifications {
+        uuid id PK
+        uuid recipient_id FK
+        uuid report_id FK
+        timestamptz read_at
+    }
+```
+
+Restricciones clave, todas exigidas por la base:
+
+- Una reseña por persona y lugar: `unique (place_id, user_id)` en `reviews`.
+- Puntaje de 1 a 5: `check (rating between 1 and 5)` en `reviews`.
+- Hasta 3 fotos por reseña: el trigger `enforce_review_photo_limit` rechaza la cuarta.
+- Un voto "útil" por persona y reseña: la clave primaria de `review_votes` es `(review_id, user_id)`.
+- Una denuncia por persona y reseña: `unique (review_id, reported_by)` en `reports`.
+- Un aviso por moderador y denuncia: `unique (recipient_id, report_id)` en `moderator_notifications`.
+
+Archivos en Storage (las tablas guardan la ruta, nunca la URL):
+
+| Bucket          | Límite                          | Ruta                                                           |
+| --------------- | ------------------------------- | -------------------------------------------------------------- |
+| `avatars`       | 2 MB, JPEG, PNG o WebP          | `avatars/<id del usuario>/<uuid>.webp`                         |
+| `review-photos` | 2 MB por foto, JPEG, PNG o WebP | `review-photos/<id del usuario>/<id de la reseña>/<uuid>.webp` |
+
+El esquema usa nombres en inglés. Equivalencia con los campos de la consigna:
+
+| Tabla           | Consigna                                                              | Esquema                                                                        |
+| --------------- | --------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| `profiles`      | nombre, avatar_url, rol (usuario, moderador, admin)                   | `display_name`, `avatar_url`, `role` (user, moderator, admin)                  |
+| `places`        | nombre, categoría, descripción, dirección, promedio, cantidad_reseñas | `name`, `category`, `description`, `address`, `average_rating`, `review_count` |
+| `reviews`       | puntaje, texto, oculta                                                | `rating`, `body`, `is_hidden`                                                  |
+| `review_photos` | storage_path                                                          | `storage_path`                                                                 |
+| `comments`      | texto                                                                 | `body`                                                                         |
+| `review_votes`  | review_id, user_id                                                    | `review_id`, `user_id`                                                         |
+| `reports`       | reportado_por, motivo, estado                                         | `reported_by`, `reason`, `status` (pending, accepted, rejected)                |
+
+## Decisiones de diseño
+
+- **Server Components y Server Actions, sin API propia.** Las páginas leen de Supabase en el servidor, y cada cambio es una Server Action que valida con Zod y revisa la sesión con `getClaims()`.
+- **La base es la última barrera.** Cada permiso vive en políticas de RLS y en grants por columna, aunque la interfaz ya oculte el botón (ver [Permisos por rol (RLS)](#permisos-por-rol-rls)).
+- **Promedios y contadores con triggers.** `average_rating`, `review_count`, `helpful_count` y `comment_count` los mantiene la base, y los contadores suman o restan 1 para que dos acciones a la vez no se pisen.
+- **URLs con un slug que no cambia.** `/lugares/tacos-el-guero` sigue funcionando aunque se renombre el lugar, así un QR impreso no se rompe. Las tablas y las Server Actions siguen usando el id.
+- **Fotos achicadas en el navegador.** Se convierten a WebP de hasta 1600 px antes de subirse, y así pierden la ubicación GPS. El servidor revisa su tipo real, y la base guarda la ruta, nunca la URL.
+- **Tiempo real como aviso, no como dato.** Un cambio en `reviews` solo pide la página de nuevo al servidor, así RLS y el render son siempre los mismos.
+- **La clave secreta, solo en la Edge Function.** La app usa la clave publicable; lo que necesita más permisos, como guardar los avisos para los moderadores, lo hace `notify-moderators` dentro de Supabase.
+- **CSP con nonce por petición y Turnstile.** Cada página lleva su propio nonce, por eso no se usa PPR (`cacheComponents`), y los formularios de autenticación pasan por Turnstile.
+- **Un PR por funcionalidad, con checks obligatorios.** `lint`, `typecheck`, `unit`, `e2e`, `build` y `db` tienen que pasar antes de fusionar, y al llegar a `main`, `deploy-db` aplica las migraciones y publica la Edge Function.
 
 ## Logs
 
@@ -282,7 +523,9 @@ El seed crea tres cuentas, solo en local, todas con la contraseña `password123`
 
 ### Primer administrador en producción
 
-Todos los usuarios nacen con el rol `user` y nadie puede cambiar su propio rol. Para crear el primer admin, regístrate en la app y ejecuta esto una sola vez en el SQL Editor del proyecto de Supabase:
+Todos los usuarios nacen con el rol `user`, y nadie puede cambiar su propio rol. La app no tiene una pantalla para cambiar roles: se hace desde el **SQL Editor** del proyecto de Supabase, sobre cuentas que ya se registraron.
+
+Para el primer admin, regístrate en la app y ejecuta esto una sola vez:
 
 ```sql
 update public.profiles
@@ -290,21 +533,30 @@ set role = 'admin'
 where id = (select id from auth.users where email = 'tu-email@ejemplo.com');
 ```
 
-A partir de ahí, los roles se gestionan desde la app con la función `set_user_role`, que solo pueden usar los administradores.
+Para hacer moderador a otra cuenta:
 
-## Modelo de datos
+```sql
+update public.profiles
+set role = 'moderator'
+where id = (select id from auth.users where email = 'moderador@ejemplo.com');
+```
 
-El esquema usa nombres en inglés. Equivalencia con los campos de la consigna:
+Estos `update` funcionan desde el SQL Editor porque corren como `postgres`. Para cualquier otra sesión, `role` no tiene grant de `update`, y el trigger `guard_profile_role` también lo impide. Desde el código, un admin cambia roles con la función `set_user_role(target_user_id, new_role)`, que exige una sesión de admin y no deja cambiar el propio rol: desde el SQL Editor responde "Only admins can change roles".
 
-| Tabla           | Consigna                                                              | Esquema                                                                        |
-| --------------- | --------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
-| `profiles`      | nombre, avatar_url, rol (usuario, moderador, admin)                   | `display_name`, `avatar_url`, `role` (user, moderator, admin)                  |
-| `places`        | nombre, categoría, descripción, dirección, promedio, cantidad_reseñas | `name`, `category`, `description`, `address`, `average_rating`, `review_count` |
-| `reviews`       | puntaje, texto, oculta                                                | `rating`, `body`, `is_hidden`                                                  |
-| `review_photos` | storage_path                                                          | `storage_path`                                                                 |
-| `comments`      | texto                                                                 | `body`                                                                         |
-| `review_votes`  | review_id, user_id                                                    | `review_id`, `user_id`                                                         |
-| `reports`       | reportado_por, motivo, estado                                         | `reported_by`, `reason`, `status` (pending, accepted, rejected)                |
+## Demo
+
+El video recorre la app en producción con las tres cuentas: visitante, usuario, moderador y admin, la actividad en vivo, las denuncias con el aviso al moderador y la galería de fotos.
+
+Para grabarlo hacen falta, en producción:
+
+- una cuenta de usuario, una de moderador y una de admin (ver [Primer administrador en producción](#primer-administrador-en-producción));
+- un lugar con al menos dos reseñas con fotos, de cuentas distintas.
+
+## Próximas mejoras
+
+- MFA (TOTP) para moderadores y admins: las funciones de moderación exigirían una sesión verificada con un segundo factor (`aal2`).
+- Que una reseña ocultada o borrada desaparezca en vivo de las páginas abiertas; hoy deja de verse al recargar.
+- Una pantalla para que el admin cambie roles, en lugar del SQL Editor.
 
 ## Créditos de las fotos
 
