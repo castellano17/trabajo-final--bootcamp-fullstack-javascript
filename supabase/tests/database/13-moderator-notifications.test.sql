@@ -1,6 +1,6 @@
 begin;
 
-select plan(11);
+select plan(12);
 
 select tests.create_user('10000000-0000-0000-0000-000000000001', 'ana@test.local');
 select tests.create_user('10000000-0000-0000-0000-000000000002', 'beto@test.local');
@@ -104,6 +104,12 @@ select is_empty(
   $$ select id from public.moderator_notifications
      where report_id = '40000000-0000-0000-0000-000000000001' $$,
   'deleting the report deletes its notifications'
+);
+
+select ok(
+  has_column_privilege('service_role', 'public.profiles', 'role', 'SELECT')
+  and has_table_privilege('service_role', 'public.moderator_notifications', 'INSERT, SELECT'),
+  'the notify-moderators function can find the moderators and save their notices with the secret key'
 );
 
 select * from finish();
