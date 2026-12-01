@@ -1,11 +1,14 @@
 import { cache } from "react";
 
-import { publicStorageUrl } from "@/lib/images/public-url";
+import { getCurrentUser } from "@/lib/auth/session";
 import { featuredPlacesCount, placesPerPage } from "@/lib/places/config";
 import type { PlaceFilters } from "@/lib/places/schemas";
 import { escapeLikePattern } from "@/lib/places/search-pattern";
-import { avatarBucket } from "@/lib/profile/avatar-config";
-import { reviewPhotoBucket } from "@/lib/reviews/config";
+import {
+  reviewSummariesQuery,
+  toReviewSummary,
+  type ReviewSummary,
+} from "@/lib/reviews/queries";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 const rangeNotSatisfiableCode = "PGRST103";
@@ -108,42 +111,25 @@ export const getPlaceSlug = cache(
   },
 );
 
-export async function listPlaceReviews(placeId: string) {
-  const supabase = await createSupabaseServerClient();
-  const { data, error } = await supabase
-    .from("reviews")
-    .select(
-      "id, rating, body, created_at, author:profiles!reviews_user_id_fkey(display_name, avatar_url), photos:review_photos(id, storage_path, created_at)",
-    )
+export async function listPlaceReviews(
+  placeId: string,
+): Promise<ReviewSummary[]> {
+  const [supabase, currentUser] = await Promise.all([
+    createSupabaseServerClient(),
+    getCurrentUser(),
+  ]);
+  const { data, error } = await reviewSummariesQuery(supabase)
     .eq("place_id", placeId)
     .eq("is_hidden", false)
-    .order("created_at", { ascending: false })
-    .order("created_at", { referencedTable: "photos", ascending: true });
+    .order("created_at", { ascending: false });
   if (error) {
     throw new Error(`Could not list reviews: ${error.code}`);
   }
 
-  return data.map((review) => ({
-    id: review.id,
-    rating: review.rating,
-    body: review.body,
-    createdAt: review.created_at,
-    author: {
-      displayName: review.author.display_name,
-      avatarUrl: publicStorageUrl(
-        supabase,
-        avatarBucket,
-        review.author.avatar_url,
-      ),
-    },
-    photos: review.photos.map((photo) => ({
-      id: photo.id,
-      url: publicStorageUrl(supabase, reviewPhotoBucket, photo.storage_path),
-    })),
-  }));
+  return data.map((review) =>
+    toReviewSummary(supabase, review, currentUser?.id),
+  );
 }
-
-export type PlaceReview = Awaited<ReturnType<typeof listPlaceReviews>>[number];
 
 export async function countPlaceReviews(placeId: string): Promise<number> {
   const supabase = await createSupabaseServerClient();

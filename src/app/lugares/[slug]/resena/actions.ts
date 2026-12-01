@@ -11,6 +11,7 @@ import {
 } from "@/lib/forms/form-state";
 import { detectImageType, type ImageType } from "@/lib/images/image-type";
 import { logger } from "@/lib/logger";
+import { signInPath } from "@/lib/auth/paths";
 import { placePath, placeReviewPath } from "@/lib/places/paths";
 import { getPlaceSlug } from "@/lib/places/queries";
 import { placeIdSchema } from "@/lib/places/schemas";
@@ -64,9 +65,7 @@ async function getSignedInUser(placeSlug: string) {
   const { data } = await supabase.auth.getClaims();
   const userId = data?.claims.sub;
   if (!userId) {
-    redirect(
-      `/iniciar-sesion?next=${encodeURIComponent(placeReviewPath(placeSlug))}`,
-    );
+    redirect(signInPath(placeReviewPath(placeSlug)));
   }
   return { supabase, userId };
 }

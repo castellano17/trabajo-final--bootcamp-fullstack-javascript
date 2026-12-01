@@ -6,6 +6,7 @@ import { HiddenReviewNotice } from "@/components/reviews/hidden-review-notice";
 import { ReviewForm } from "@/components/reviews/review-form";
 import { Card, CardContent } from "@/components/ui/card";
 import { getCurrentUser } from "@/lib/auth/session";
+import { signInPath } from "@/lib/auth/paths";
 import { placePath, placeReviewPath } from "@/lib/places/paths";
 import { findPlaceForRoute } from "@/lib/places/place-route";
 import { getOwnReview } from "@/lib/reviews/queries";
@@ -20,9 +21,7 @@ export default async function ReviewPage({
   const place = await findPlaceForRoute((await params).slug, placeReviewPath);
   const currentUser = await getCurrentUser();
   if (!currentUser) {
-    redirect(
-      `/iniciar-sesion?next=${encodeURIComponent(placeReviewPath(place.slug))}`,
-    );
+    redirect(signInPath(placeReviewPath(place.slug)));
   }
   const ownReview = await getOwnReview(place.id);
 

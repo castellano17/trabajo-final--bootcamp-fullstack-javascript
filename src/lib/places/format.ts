@@ -22,3 +22,12 @@ export function formatStarCount(rating: number): string {
 export function formatReviewDate(isoDate: string): string {
   return reviewDateFormatter.format(new Date(isoDate));
 }
+
+export function formatHelpfulCount(helpfulCount: number): string {
+  if (helpfulCount === 0) {
+    return "Nadie la marcó como útil todavía";
+  }
+  return helpfulCount === 1
+    ? "1 persona la marcó como útil"
+    : `${helpfulCount} personas la marcaron como útil`;
+}

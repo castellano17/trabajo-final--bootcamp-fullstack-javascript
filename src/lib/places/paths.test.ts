@@ -7,6 +7,8 @@ import {
   placeQrPath,
   placeReviewPath,
   placeUrl,
+  reviewCommentFormPath,
+  reviewPath,
 } from "@/lib/places/paths";
 
 describe("place paths", () => {
@@ -19,6 +21,16 @@ describe("place paths", () => {
       "/lugares/tacos-el-guero/resena",
     );
     expect(placeQrPath("tacos-el-guero")).toBe("/lugares/tacos-el-guero/qr");
+  });
+
+  it("a review detail lives under /lugares/<slug>/resenas/<id>, and Comentar opens its form", () => {
+    const reviewId = "9f769dcf-3487-4575-9fc2-04ca05ca867a";
+    expect(reviewPath("tacos-el-guero", reviewId)).toBe(
+      `/lugares/tacos-el-guero/resenas/${reviewId}`,
+    );
+    expect(reviewCommentFormPath("tacos-el-guero", reviewId)).toBe(
+      `/lugares/tacos-el-guero/resenas/${reviewId}#comentar`,
+    );
   });
 
   it("the shared URL and the QR point to /lugares/<slug> on the site origin", () => {

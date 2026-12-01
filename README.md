@@ -134,6 +134,30 @@ Cómo se protegen las fotos:
 - La dirección abre Google Maps en una pestaña nueva. Si el admin pegó un "Enlace de Google Maps" en el formulario, abre ese pin; si no, busca la dirección. Solo se aceptan enlaces `https` de Google Maps (`maps.app.goo.gl`, `goo.gl/maps`, `google.com/maps` y `maps.google.com`), y la base vuelve a exigirlo.
 - Las columnas `slug` y `maps_url` las crea la migración `add_place_slug_and_maps_url`. La migración `allow_admin_delete_review_photo_files` deja que el admin borre las fotos de reseñas ajenas, que es lo que hace al borrar un lugar.
 
+## Comentarios y votos
+
+- Cada reseña tiene su página en `/lugares/<slug>/resenas/<id>`, con la reseña completa, todos sus comentarios (del más viejo al más nuevo) y el formulario para comentar. La fecha de cada reseña en la página del lugar lleva ahí, y los enlaces con el id del lugar redirigen a la URL con slug.
+- En la página del lugar, cada reseña muestra sus 2 comentarios más recientes y, si tiene más, "Ver los N comentarios". "Comentar" lleva al formulario del detalle. Sin sesión aparece "Inicia sesión para comentar", que vuelve al detalle después de entrar.
+- Un comentario tiene de 1 a 1000 caracteres. Su autor lo edita en el mismo lugar, y entonces muestra "(editado)", o lo borra después de confirmar.
+- "Útil" marca y desmarca la reseña de otra persona. El contador cambia al instante con `useOptimistic` y, si no se pudo guardar, vuelve a como estaba y muestra el error. En tu propia reseña se ve cuántos la marcaron, sin el botón. Sin sesión, el botón lleva a iniciar sesión y vuelve a la misma página.
+- `reviews.helpful_count` y `reviews.comment_count` los mantienen los triggers `count_review_votes` y `count_review_comments`. Suman o restan 1 sobre el valor guardado, así dos votos al mismo tiempo no se pisan, y nadie los puede escribir desde la app. Un voto o un comentario no cambia la fecha de edición de la reseña ni recalcula el promedio del lugar.
+- Si la reseña se oculta o se borra mientras alguien escribe, el formulario avisa "Esta reseña ya no acepta comentarios.".
+- El detalle de una reseña oculta muestra "no encontrado" a los demás. Su autor, los moderadores y el admin la ven con un aviso, sin "Útil" ni formulario.
+
+| Acción                                          | Visitante | Usuario | Moderador | Admin |
+| ----------------------------------------------- | --------- | ------- | --------- | ----- |
+| Ver los comentarios y votos de reseñas visibles | Sí        | Sí      | Sí        | Sí    |
+| Comentar una reseña visible                     | No        | Sí      | Sí        | Sí    |
+| Editar y borrar sus propios comentarios         | No        | Sí      | Sí        | Sí    |
+| Editar o borrar el comentario de otra persona   | No        | No      | No        | No    |
+| Marcar como útil la reseña de otra persona      | No        | Sí      | Sí        | Sí    |
+| Marcar como útil su propia reseña o una oculta  | No        | No      | No        | No    |
+
+Cómo se protegen:
+
+- Las políticas de `comments` y `review_votes` solo dejan comentar o votar reseñas visibles y a nombre propio, y editar o borrar lo propio. Leer comentarios y votos depende de poder leer la reseña, así que los de una reseña oculta tampoco salen por la API.
+- Las columnas y los triggers los crea la migración `add_review_counters`. En producción los aplica `deploy-db`.
+
 ## Logs
 
 La app escribe una línea JSON por evento de autenticación, de perfil, de gestión de lugares y de reseñas en la salida estándar, que Vercel muestra en **Logs**. Cada línea tiene `level`, `event`, `timestamp` y contexto como `userId` o `reason`:
@@ -164,6 +188,9 @@ La app escribe una línea JSON por evento de autenticación, de perfil, de gesti
 | `review.created`, `review.updated`, `review.deleted`                                   | info        | Auditar quién publicó, cambió o borró cada reseña                                                                                                           |
 | `review.photo.rejected`                                                                | warn        | Detectar fotos que no son imágenes (`unsupported_type`), demasiado grandes (`too_large`) o de más (`too_many`)                                              |
 | `review.save_failed`, `review.delete_failed`                                           | warn        | Detectar fallos al guardar o borrar una reseña, como una reseña duplicada (`23505`) o una foto que no se pudo subir o borrar                                |
+| `comment.created`, `comment.updated`, `comment.deleted`                                | info        | Auditar quién comentó, editó o borró cada comentario                                                                                                        |
+| `comment.save_failed`                                                                  | warn        | Detectar fallos al comentar, editar o borrar, como una reseña que se ocultó o se borró mientras alguien escribía (`42501`, `23503`)                         |
+| `review.vote_failed`                                                                   | warn        | Detectar fallos al marcar o desmarcar una reseña como útil                                                                                                  |
 
 Qué no se registra y por qué: correos, contraseñas, tokens, cookies ni nombres de archivo. El logger descarta cualquier campo cuyo nombre contenga `email`, `password`, `token`, `secret` o `cookie`, aunque se le pase por error. Así los logs sirven para investigar incidentes sin convertirse en una fuga de datos personales.
 
