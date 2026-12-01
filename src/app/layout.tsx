@@ -5,6 +5,8 @@ import { headers } from "next/headers";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { ThemeProvider } from "@/components/theme-provider";
+import { siteDescription, siteName } from "@/lib/site-metadata";
+import { currentSiteOrigin } from "@/lib/site-origin";
 
 import "./globals.css";
 
@@ -18,10 +20,14 @@ const bricolageGrotesque = Bricolage_Grotesque({
   subsets: ["latin"],
 });
 
-export const metadata: Metadata = {
-  title: "ReseñIt",
-  description: "Descubre taquerías, califícalas y comparte tus reseñas.",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  return {
+    metadataBase: new URL(await currentSiteOrigin()),
+    title: siteName,
+    description: siteDescription,
+    twitter: { card: "summary_large_image" },
+  };
+}
 
 export default async function RootLayout({ children }: LayoutProps<"/">) {
   const nonce = (await headers()).get("x-nonce") ?? undefined;

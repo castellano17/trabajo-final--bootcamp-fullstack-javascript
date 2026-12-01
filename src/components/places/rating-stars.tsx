@@ -1,11 +1,11 @@
 import { Star } from "lucide-react";
 
-import { formatRating } from "@/lib/places/format";
+import { filledStarCount, formatRating } from "@/lib/places/format";
 
 const starPositions = [1, 2, 3, 4, 5];
 
 export function RatingStars({ rating }: { rating: number }) {
-  const filledStars = Math.round(rating);
+  const filledStars = filledStarCount(rating);
 
   return (
     <span
