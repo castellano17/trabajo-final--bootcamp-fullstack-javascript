@@ -33,4 +33,4 @@ jobs:
         run: pnpm exec supabase db push --remote --yes
 
       - name: Deploy Edge Functions
-        run: pnpm exec supabase functions deploy notify-moderators --project-ref "$SUPABASE_PROJECT_ID"
+        run: pnpm exec supabase functions deploy notify-moderators --remote="$SUPABASE_PROJECT_ID" --yes
