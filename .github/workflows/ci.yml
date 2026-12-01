@@ -70,7 +70,7 @@ jobs:
       - name: Start Supabase
         run: >-
           pnpm exec supabase start
-          -x imgproxy,studio,edge-runtime,logflare,vector,supavisor,postgres-meta
+          -x imgproxy,studio,logflare,vector,supavisor,postgres-meta
 
       - name: Use the local Supabase publishable key
         run: |

@@ -4,6 +4,7 @@ import { signInAs } from "./support/auth";
 import { readCspViolations, trackCspViolations } from "./support/csp";
 import { uniquePlaceName } from "./support/places";
 import { chooseRating } from "./support/reviews";
+import { serverActionResponse } from "./support/server-actions";
 
 const userEmail = "user@resenit.test";
 const moderatorEmail = "moderator@resenit.test";
@@ -47,12 +48,6 @@ function reviewCard(page: Page, reviewBody: string) {
 
 function commentForm(page: Page) {
   return page.getByRole("form", { name: "Comentar" });
-}
-
-function serverActionResponse(page: Page) {
-  return page.waitForResponse(
-    (response) => response.request().method() === "POST",
-  );
 }
 
 async function signedInPage(

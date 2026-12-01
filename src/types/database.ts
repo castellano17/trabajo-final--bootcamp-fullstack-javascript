@@ -52,6 +52,46 @@ export type Database = {
           },
         ];
       };
+      moderator_notifications: {
+        Row: {
+          created_at: string;
+          id: string;
+          read_at: string | null;
+          recipient_id: string;
+          report_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          id?: string;
+          read_at?: string | null;
+          recipient_id: string;
+          report_id: string;
+        };
+        Update: {
+          created_at?: string;
+          id?: string;
+          read_at?: string | null;
+          recipient_id?: string;
+          report_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "moderator_notifications_recipient_id_fkey";
+            columns: ["recipient_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "moderator_notifications_report_id_fkey";
+            columns: ["report_id"];
+            isOneToOne: false;
+            referencedRelation: "reports";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       places: {
         Row: {
           address: string;

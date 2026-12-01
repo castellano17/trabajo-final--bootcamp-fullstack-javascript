@@ -4,8 +4,9 @@ import { signOut } from "@/app/(auth)/actions";
 import { SignOutButton } from "@/components/auth/sign-out-button";
 import { Button } from "@/components/ui/button";
 import { UserAvatar } from "@/components/user-avatar";
+import { ModerationLink } from "@/components/moderation/moderation-link";
 import { getCurrentUser, isModerator } from "@/lib/auth/session";
-import { moderationNavigationItem } from "@/lib/navigation";
+import { countOwnUnreadNotifications } from "@/lib/reports/queries";
 
 export async function HeaderAccount() {
   const currentUser = await getCurrentUser();
@@ -23,14 +24,14 @@ export async function HeaderAccount() {
     );
   }
 
+  const unreadNotificationCount = isModerator(currentUser)
+    ? await countOwnUnreadNotifications()
+    : null;
+
   return (
     <>
-      {isModerator(currentUser) && (
-        <Button asChild variant="ghost" size="sm" className="max-md:hidden">
-          <Link href={moderationNavigationItem.href}>
-            {moderationNavigationItem.label}
-          </Link>
-        </Button>
+      {unreadNotificationCount !== null && (
+        <ModerationLink initialUnreadCount={unreadNotificationCount} />
       )}
       <Link
         href="/perfil"

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { HiddenReviewItem } from "@/components/moderation/hidden-review-item";
+import { MarkNotificationsRead } from "@/components/moderation/mark-notifications-read";
 import { ReportedReviewItem } from "@/components/moderation/reported-review-item";
 import { requireModeratorPage } from "@/lib/auth/moderator-page";
 import { cn } from "@/lib/utils";
@@ -69,6 +70,7 @@ export default async function ModerationPage({
 
   return (
     <main className="mx-auto grid w-full max-w-3xl flex-1 content-start gap-6 px-4 py-10">
+      <MarkNotificationsRead />
       <h1 className="font-heading text-3xl font-bold">Moderación</h1>
       <nav aria-label="Vistas de moderación">
         <ul className="flex gap-1 rounded-lg bg-muted p-1 text-sm font-medium">

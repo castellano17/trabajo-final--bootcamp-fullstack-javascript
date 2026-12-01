@@ -66,34 +66,67 @@ describe("createComment", () => {
 
 const uniqueViolationCode = "23505";
 
-function supabaseWhereYouAlreadyReported() {
-  const insert = vi.fn(async () => ({
-    error: { code: uniqueViolationCode },
+const savedReportId = "40000000-0000-0000-0000-000000000001";
+
+function supabaseForReports({
+  insertError,
+  notifyError,
+}: {
+  insertError: { code: string } | null;
+  notifyError: { name: string } | null;
+}) {
+  const insert = vi.fn(() => ({
+    select: () => ({
+      single: async () => ({
+        data: insertError ? null : { id: savedReportId },
+        error: insertError,
+      }),
+    }),
   }));
+  const invoke = vi.fn(async () => ({ data: null, error: notifyError }));
   const client = {
     auth: {
       getClaims: async () => ({
         data: { claims: { sub: "a0000000-0000-0000-0000-000000000001" } },
       }),
     },
-    from: () => ({ insert }),
+    from: () => ({
+      insert,
+      select: () => ({
+        eq: () => ({ maybeSingle: async () => ({ data: null }) }),
+      }),
+    }),
+    functions: { invoke },
   };
-  return { client, insert };
+  return { client, insert, invoke };
+}
+
+function useSupabase(client: unknown) {
+  vi.mocked(createSupabaseServerClient).mockResolvedValue(
+    client as Awaited<ReturnType<typeof createSupabaseServerClient>>,
+  );
+}
+
+function spamReportFormData() {
+  const formData = new FormData();
+  formData.set("reason", "spam");
+  formData.set("details", "");
+  return formData;
 }
 
 describe("reportReview", () => {
   it("when you already reported the review from another tab, it says so and saves nothing new", async () => {
-    const { client, insert } = supabaseWhereYouAlreadyReported();
-    vi.mocked(createSupabaseServerClient).mockResolvedValue(
-      client as unknown as Awaited<
-        ReturnType<typeof createSupabaseServerClient>
-      >,
-    );
-    const formData = new FormData();
-    formData.set("reason", "spam");
-    formData.set("details", "");
+    const { client, insert, invoke } = supabaseForReports({
+      insertError: { code: uniqueViolationCode },
+      notifyError: null,
+    });
+    useSupabase(client);
 
-    const result = await reportReview(reviewId, initialFormState, formData);
+    const result = await reportReview(
+      reviewId,
+      initialFormState,
+      spamReportFormData(),
+    );
 
     expect(result).toEqual({
       status: "error",
@@ -104,5 +137,34 @@ describe("reportReview", () => {
       reported_by: "a0000000-0000-0000-0000-000000000001",
       reason: "Spam o publicidad",
     });
+    expect(invoke).not.toHaveBeenCalled();
+  });
+
+  it("when the notification function fails, the report is still saved with the same message and the failure is logged", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const { client, insert, invoke } = supabaseForReports({
+      insertError: null,
+      notifyError: { name: "FunctionsFetchError" },
+    });
+    useSupabase(client);
+
+    const result = await reportReview(
+      reviewId,
+      initialFormState,
+      spamReportFormData(),
+    );
+
+    expect(insert).toHaveBeenCalledOnce();
+    expect(invoke).toHaveBeenCalledWith("notify-moderators", {
+      body: { reportId: savedReportId },
+    });
+    expect(result).toEqual({
+      status: "success",
+      message: "Gracias, un moderador la va a revisar.",
+    });
+    expect(warn).toHaveBeenCalledWith(
+      expect.stringContaining('"event":"report.notify_failed"'),
+    );
+    warn.mockRestore();
   });
 });

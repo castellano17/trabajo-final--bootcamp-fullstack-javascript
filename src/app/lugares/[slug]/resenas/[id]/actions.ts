@@ -21,6 +21,7 @@ type SupabaseServerClient = Awaited<
 >;
 
 const uniqueViolationCode = "23505";
+const notifyModeratorsFunction = "notify-moderators";
 const rowLevelSecurityViolationCode = "42501";
 const foreignKeyViolationCode = "23503";
 
@@ -284,6 +285,23 @@ function reportStateForError(errorCode: string): FormState {
     : failedReportState;
 }
 
+async function notifyModerators(
+  supabase: SupabaseServerClient,
+  userId: string,
+  reportId: string,
+) {
+  const { error } = await supabase.functions.invoke(notifyModeratorsFunction, {
+    body: { reportId },
+  });
+  if (error) {
+    logger.warn("report.notify_failed", {
+      userId,
+      reportId,
+      reason: error.name,
+    });
+  }
+}
+
 export async function reportReview(
   reviewId: string,
   _previousState: FormState,
@@ -307,17 +325,22 @@ export async function reportReview(
     return validationErrorState(parsed.error);
   }
 
-  const { error } = await supabase.from("reports").insert({
-    review_id: reviewId,
-    reported_by: userId,
-    reason: reportReasonText(parsed.data),
-  });
+  const { data: report, error } = await supabase
+    .from("reports")
+    .insert({
+      review_id: reviewId,
+      reported_by: userId,
+      reason: reportReasonText(parsed.data),
+    })
+    .select("id")
+    .single();
   if (error) {
     logger.warn("report.save_failed", { userId, reviewId, reason: error.code });
     return reportStateForError(error.code);
   }
 
-  logger.info("report.created", { userId, reviewId });
+  logger.info("report.created", { userId, reviewId, reportId: report.id });
+  await notifyModerators(supabase, userId, report.id);
   await revalidateReviewPages(supabase, reviewId);
   return {
     status: "success",

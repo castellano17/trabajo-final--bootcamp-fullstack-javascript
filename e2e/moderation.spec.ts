@@ -73,6 +73,133 @@ async function confirmInQueue(
   return confirmDialog;
 }
 
+test.describe.configure({ mode: "serial" });
+
+test.describe("moderator notifications", () => {
+  const notificationPlaceName = uniquePlaceName();
+  const moderatorReviewForNotices = "Zz reseña del moderador con aviso.";
+  const adminReviewForNotices = "Zz reseña del admin con aviso.";
+  let notificationPlacePath = "";
+
+  function moderationLink(page: Page) {
+    return page
+      .getByRole("navigation", { name: "Cuenta" })
+      .getByRole("link", { name: /^Moderación/ });
+  }
+
+  async function navigateToPlaces(page: Page) {
+    await page
+      .getByRole("navigation", { name: "Principal" })
+      .getByRole("link", { name: "Taquerías" })
+      .click();
+    await expect(page).toHaveURL(/\/lugares/);
+  }
+
+  async function navigateHome(page: Page) {
+    await page
+      .getByRole("navigation", { name: "Principal" })
+      .getByRole("link", { name: "Inicio" })
+      .click();
+    await expect(page).toHaveURL("/");
+  }
+
+  test.beforeAll(async ({ browser }) => {
+    const adminPage = await browser.newPage();
+    await signInAs(adminPage, adminEmail, "/lugares/nuevo");
+    await adminPage.getByLabel("Nombre").fill(notificationPlaceName);
+    await adminPage.getByLabel("Categoría").selectOption("guisado");
+    await adminPage.getByLabel("Dirección").fill("Calle de Prueba 13");
+    await adminPage.getByRole("button", { name: "Crear lugar" }).click();
+    await expect(adminPage).toHaveURL(/\/lugares\/zz-prueba-[a-z0-9-]+$/);
+    notificationPlacePath = new URL(adminPage.url()).pathname;
+    await adminPage.close();
+
+    for (const review of [
+      {
+        email: moderatorEmail,
+        body: moderatorReviewForNotices,
+        stars: "2 estrellas",
+      },
+      { email: adminEmail, body: adminReviewForNotices, stars: "2 estrellas" },
+    ]) {
+      const authorPage = await browser.newPage();
+      await signInAs(
+        authorPage,
+        review.email,
+        `${notificationPlacePath}/resena`,
+      );
+      await chooseRating(authorPage, review.stars);
+      await authorPage.getByLabel("Tu reseña").fill(review.body);
+      await authorPage.getByRole("button", { name: "Publicar reseña" }).click();
+      await expect(authorPage).toHaveURL(notificationPlacePath);
+      await authorPage.close();
+    }
+  });
+
+  test.afterAll(async ({ browser }) => {
+    const adminPage = await browser.newPage();
+    await signInAs(adminPage, adminEmail, notificationPlacePath);
+    await adminPage
+      .getByRole("button", { name: "Borrar", exact: true })
+      .click();
+    await adminPage
+      .getByRole("alertdialog")
+      .getByRole("button", { name: "Borrar lugar" })
+      .click();
+    await expect(adminPage).toHaveURL("/lugares");
+    await adminPage.close();
+  });
+
+  test("a report gives every moderator and admin a counter on their next navigation, opening the queue clears only your own, and a regular user sees none", async ({
+    page,
+    browser,
+  }) => {
+    await signInAs(page, moderatorEmail, "/");
+    await expect(moderationLink(page)).toHaveText("Moderación");
+    const adminPage = await browser.newPage();
+    await signInAs(adminPage, adminEmail, "/");
+    await expect(moderationLink(adminPage)).toHaveText("Moderación");
+
+    const userPage = await browser.newPage();
+    await signInAs(userPage, userEmail, notificationPlacePath);
+    const firstReport = await reportFrom(
+      userPage,
+      moderatorReviewForNotices,
+      "Spam o publicidad",
+    );
+    await expect(firstReport).toHaveCount(0);
+    await expect(
+      userPage.getByRole("link", { name: /^Moderación/ }),
+    ).toHaveCount(0);
+
+    await navigateToPlaces(page);
+    await expect(moderationLink(page)).toHaveText("Moderación (1)");
+    await navigateToPlaces(adminPage);
+    await expect(moderationLink(adminPage)).toHaveText("Moderación (1)");
+
+    const secondReport = await reportFrom(
+      userPage,
+      adminReviewForNotices,
+      "Información falsa",
+    );
+    await expect(secondReport).toHaveCount(0);
+    await userPage.close();
+
+    await navigateHome(page);
+    await expect(moderationLink(page)).toHaveText("Moderación (2)");
+
+    await moderationLink(page).click();
+    await expect(page).toHaveURL("/moderacion");
+    await expect(moderationLink(page)).toHaveText("Moderación");
+    await navigateHome(page);
+    await expect(moderationLink(page)).toHaveText("Moderación");
+
+    await navigateHome(adminPage);
+    await expect(moderationLink(adminPage)).toHaveText("Moderación (2)");
+    await adminPage.close();
+  });
+});
+
 test.describe("reports and moderation queue", () => {
   test.describe.configure({ mode: "serial" });
 

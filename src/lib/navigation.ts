@@ -11,3 +11,9 @@ export const moderationNavigationItem = {
   href: moderationPath,
   label: "Moderación",
 };
+
+export function moderationLinkLabel(unreadCount: number): string {
+  return unreadCount > 0
+    ? `${moderationNavigationItem.label} (${unreadCount})`
+    : moderationNavigationItem.label;
+}

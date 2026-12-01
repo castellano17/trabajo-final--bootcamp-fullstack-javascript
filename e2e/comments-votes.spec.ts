@@ -4,6 +4,7 @@ import { seedPassword, signInAs, submitSignIn } from "./support/auth";
 import { readCspViolations, trackCspViolations } from "./support/csp";
 import { uniquePlaceName } from "./support/places";
 import { chooseRating } from "./support/reviews";
+import { serverActionResponse } from "./support/server-actions";
 
 const userEmail = "user@resenit.test";
 const moderatorEmail = "moderator@resenit.test";
@@ -38,12 +39,6 @@ function commentInList(page: Page, commentBody: string) {
     .getByRole("region", { name: "Comentarios" })
     .getByRole("listitem")
     .filter({ hasText: commentBody });
-}
-
-function serverActionResponse(page: Page) {
-  return page.waitForResponse(
-    (response) => response.request().method() === "POST",
-  );
 }
 
 async function writeReview(
