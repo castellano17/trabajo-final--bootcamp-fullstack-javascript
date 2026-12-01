@@ -8,12 +8,24 @@ import { FormStatusMessage } from "@/components/forms/form-status-message";
 import { Button } from "@/components/ui/button";
 import { type FormState, initialFormState } from "@/lib/forms/form-state";
 import { toggledHelpfulVote } from "@/lib/reviews/helpful-vote";
+import { failedVoteMessage } from "@/lib/reviews/messages";
 
 type HelpfulVoteButtonProps = {
   reviewId: string;
   hasVoted: boolean;
   helpfulCount: number;
 };
+
+async function saveVote(
+  reviewId: string,
+  hasVoted: boolean,
+): Promise<FormState> {
+  try {
+    return await toggleHelpfulVote(reviewId, hasVoted);
+  } catch {
+    return { status: "error", message: failedVoteMessage };
+  }
+}
 
 export function HelpfulVoteButton({
   reviewId,
@@ -31,7 +43,7 @@ export function HelpfulVoteButton({
     startTransition(async () => {
       setVoteState(initialFormState);
       setOptimisticVote(toggledHelpfulVote(vote));
-      const result = await toggleHelpfulVote(reviewId, vote.hasVoted);
+      const result = await saveVote(reviewId, vote.hasVoted);
       if (result.status === "error") {
         setVoteState(result);
       }

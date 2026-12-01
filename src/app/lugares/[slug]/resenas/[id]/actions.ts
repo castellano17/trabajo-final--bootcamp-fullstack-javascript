@@ -10,6 +10,7 @@ import {
 } from "@/lib/forms/form-state";
 import { logger } from "@/lib/logger";
 import { placePath, reviewPath } from "@/lib/places/paths";
+import { failedVoteMessage } from "@/lib/reviews/messages";
 import { reviewIdSchema } from "@/lib/reviews/schemas";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
@@ -35,7 +36,7 @@ const unavailableVoteState: FormState = {
 
 const failedVoteState: FormState = {
   status: "error",
-  message: "No pudimos guardar tu voto. Inténtalo de nuevo.",
+  message: failedVoteMessage,
 };
 
 const signedOutCommentState: FormState = {
