@@ -10,6 +10,7 @@ import {
   validationErrorState,
 } from "@/lib/forms/form-state";
 import { logger } from "@/lib/logger";
+import { schedulePlaceIndexing } from "@/lib/search/indexing";
 import { placePath } from "@/lib/places/paths";
 import {
   type PlaceForm,
@@ -90,6 +91,7 @@ export async function createPlace(
   }
 
   logger.info("place.created", { userId, placeId: data.id });
+  schedulePlaceIndexing(data.id);
   revalidatePath("/lugares");
   redirect(placePath(data.slug));
 }
@@ -126,6 +128,7 @@ export async function updatePlace(
   }
 
   logger.info("place.updated", { userId, placeId });
+  schedulePlaceIndexing(placeId);
   revalidatePath("/lugares");
   revalidatePath(placePath(data.slug));
   redirect(placePath(data.slug));

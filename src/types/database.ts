@@ -92,6 +92,36 @@ export type Database = {
           },
         ];
       };
+      place_embeddings: {
+        Row: {
+          content_hash: string;
+          embedded_at: string;
+          embedding: string;
+          place_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          content_hash: string;
+          embedded_at?: string;
+          embedding: string;
+          place_id: string;
+        };
+        Update: {
+          content_hash?: string;
+          embedded_at?: string;
+          embedding?: string;
+          place_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "place_embeddings_place_id_fkey";
+            columns: ["place_id"];
+            isOneToOne: true;
+            referencedRelation: "places";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       places: {
         Row: {
           address: string;
@@ -225,6 +255,36 @@ export type Database = {
             foreignKeyName: "reports_review_id_fkey";
             columns: ["review_id"];
             isOneToOne: false;
+            referencedRelation: "reviews";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      review_embeddings: {
+        Row: {
+          content_hash: string;
+          embedded_at: string;
+          embedding: string;
+          review_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          content_hash: string;
+          embedded_at?: string;
+          embedding: string;
+          review_id: string;
+        };
+        Update: {
+          content_hash?: string;
+          embedded_at?: string;
+          embedding?: string;
+          review_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "review_embeddings_review_id_fkey";
+            columns: ["review_id"];
+            isOneToOne: true;
             referencedRelation: "reviews";
             referencedColumns: ["id"];
           },
@@ -367,6 +427,21 @@ export type Database = {
           target_review_id: string;
         };
         Returns: number;
+      };
+      search_places: {
+        Args: {
+          category_filter?: Database["public"]["Enums"]["place_category"];
+          match_threshold: number;
+          result_limit: number;
+          search_embedding?: string;
+          search_text: string;
+        };
+        Returns: {
+          matched_excerpt: string;
+          matched_review_id: string;
+          place_id: string;
+          score: number;
+        }[];
       };
       set_review_hidden: {
         Args: { hidden: boolean; target_review_id: string };

@@ -19,14 +19,14 @@ export function PlaceFilters({ filters }: { filters: PlaceFiltersValues }) {
       className="grid gap-3 rounded-2xl border bg-card p-4 shadow-xs sm:grid-cols-[1fr_auto_auto] sm:items-end"
     >
       <div className="grid gap-2">
-        <Label htmlFor="place-search">Buscar por nombre</Label>
+        <Label htmlFor="place-search">Buscar</Label>
         <Input
           id="place-search"
           name="q"
           type="search"
           maxLength={placeSearchMaxLength}
           defaultValue={filters.search ?? ""}
-          placeholder="Por ejemplo, Güero"
+          placeholder="Por ejemplo, Güero o birria con consomé"
         />
       </div>
       <div className="grid gap-2">

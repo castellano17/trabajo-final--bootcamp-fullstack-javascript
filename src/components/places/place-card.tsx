@@ -11,7 +11,12 @@ import { formatRating, formatReviewCount } from "@/lib/places/format";
 import { placePath } from "@/lib/places/paths";
 import type { PlaceSummary } from "@/lib/places/queries";
 
-export function PlaceCard({ place }: { place: PlaceSummary }) {
+type PlaceCardProps = {
+  place: PlaceSummary;
+  matchedExcerpt?: string | null;
+};
+
+export function PlaceCard({ place, matchedExcerpt }: PlaceCardProps) {
   const {
     icon: CategoryIcon,
     tileClassName,
@@ -55,6 +60,12 @@ export function PlaceCard({ place }: { place: PlaceSummary }) {
             <MapPin aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
             {place.address}
           </p>
+          {matchedExcerpt && (
+            <p className="text-sm text-muted-foreground">
+              <span className="font-medium text-foreground">Lo que dicen:</span>{" "}
+              “{matchedExcerpt}”
+            </p>
+          )}
         </CardContent>
       </Card>
     </Link>

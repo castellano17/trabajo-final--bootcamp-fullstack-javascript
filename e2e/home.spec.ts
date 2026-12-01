@@ -50,11 +50,13 @@ test.describe("home page sections", () => {
   }) => {
     await page.goto("/");
 
-    await page.getByLabel("Buscar taquerías por nombre").fill("cocuyos");
+    await page
+      .getByLabel("Buscar por nombre o por lo que se te antoja")
+      .fill("cocuyos");
     await page.getByRole("button", { name: "Buscar", exact: true }).click();
 
     await expect(page).toHaveURL("/lugares?q=cocuyos");
-    expect(await listedPlaceNames(page)).toEqual(["Taquería Los Cocuyos"]);
+    expect((await listedPlaceNames(page))[0]).toBe("Taquería Los Cocuyos");
   });
 
   test("the photo mosaic loads its three photos from the site through next/image", async ({

@@ -21,8 +21,8 @@ values ('40000000-0000-0000-0000-000000000001', '30000000-0000-0000-0000-0000000
 
 select is(
   (select array_agg(proname::text order by proname::text) from pg_proc where pronamespace = 'public'::regnamespace),
-  array['resolve_report', 'resolve_review_reports', 'set_review_hidden', 'set_user_role'],
-  'the API schema only exposes the moderation functions'
+  array['resolve_report', 'resolve_review_reports', 'search_places', 'set_review_hidden', 'set_user_role'],
+  'the API schema only exposes the moderation functions and the place search'
 );
 select is_empty(
   $$ select p.oid::regprocedure
