@@ -11,7 +11,7 @@ export function PlacesEmptyState() {
       </span>
       <p className="font-medium">No encontramos taquerías con esos filtros.</p>
       <p className="max-w-sm text-sm text-muted-foreground">
-        Prueba con otra categoría o busca por otro nombre.
+        Prueba con otra categoría o con otras palabras.
       </p>
       <Button asChild variant="outline" size="sm">
         <Link href="/lugares">Ver todas las taquerías</Link>

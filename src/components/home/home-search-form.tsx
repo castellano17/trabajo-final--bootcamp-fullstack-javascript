@@ -14,7 +14,7 @@ export function HomeSearchForm() {
       className="flex w-full max-w-md items-center gap-2 rounded-xl border bg-background p-1.5 shadow-sm"
     >
       <label htmlFor="home-search" className="sr-only">
-        Buscar taquerías por nombre
+        Buscar por nombre o por lo que se te antoja
       </label>
       <Search
         aria-hidden="true"

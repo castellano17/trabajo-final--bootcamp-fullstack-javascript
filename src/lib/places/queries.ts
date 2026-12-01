@@ -1,7 +1,12 @@
 import { cache } from "react";
 
 import { getCurrentUser } from "@/lib/auth/session";
-import { featuredPlacesCount, placesPerPage } from "@/lib/places/config";
+import {
+  featuredPlacesCount,
+  placeSearchResultLimit,
+  placesPerPage,
+  semanticMatchThreshold,
+} from "@/lib/places/config";
 import type { PlaceFilters } from "@/lib/places/schemas";
 import { escapeLikePattern } from "@/lib/places/search-pattern";
 import {
@@ -9,6 +14,8 @@ import {
   toReviewSummary,
   type ReviewSummary,
 } from "@/lib/reviews/queries";
+import { searchExcerpt } from "@/lib/search/excerpt";
+import { requestQueryEmbedding } from "@/lib/search/query-embedding";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 const rangeNotSatisfiableCode = "PGRST103";
@@ -65,6 +72,56 @@ export async function listPlaces(filters: PlaceFilters) {
 export type PlaceSummary = Awaited<
   ReturnType<typeof listPlaces>
 >["places"][number];
+
+export type PlaceSearchResult = PlaceSummary & {
+  matchedExcerpt: string | null;
+};
+
+export async function searchPlaces(
+  searchText: string,
+  category: PlaceFilters["category"],
+): Promise<PlaceSearchResult[]> {
+  const supabase = await createSupabaseServerClient();
+  const searchEmbedding = await requestQueryEmbedding(searchText);
+  const { data: matches, error } = await supabase.rpc("search_places", {
+    search_text: searchText,
+    match_threshold: semanticMatchThreshold,
+    result_limit: placeSearchResultLimit,
+    ...(searchEmbedding && { search_embedding: searchEmbedding }),
+    ...(category && { category_filter: category }),
+  });
+  if (error) {
+    throw new Error(`Could not search places: ${error.code}`);
+  }
+  if (matches.length === 0) {
+    return [];
+  }
+
+  const { data: places, error: placesError } = await supabase
+    .from("places")
+    .select(placeSummaryColumns)
+    .in(
+      "id",
+      matches.map((match) => match.place_id),
+    );
+  if (placesError) {
+    throw new Error(`Could not load searched places: ${placesError.code}`);
+  }
+  const placesById = new Map(places.map((place) => [place.id, place]));
+  return matches.flatMap((match) => {
+    const place = placesById.get(match.place_id);
+    return place
+      ? [
+          {
+            ...place,
+            matchedExcerpt: match.matched_excerpt
+              ? searchExcerpt(match.matched_excerpt)
+              : null,
+          },
+        ]
+      : [];
+  });
+}
 
 export async function listTopRatedPlaces(): Promise<PlaceSummary[]> {
   const supabase = await createSupabaseServerClient();

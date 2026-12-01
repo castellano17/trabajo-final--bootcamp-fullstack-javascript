@@ -8,8 +8,11 @@ import { PlacesEmptyState } from "@/components/places/places-empty-state";
 import { Button } from "@/components/ui/button";
 import { getCurrentUser, isAdmin } from "@/lib/auth/session";
 import { placesPerPage } from "@/lib/places/config";
-import { listPlaces } from "@/lib/places/queries";
-import { placeFiltersSchema } from "@/lib/places/schemas";
+import { listPlaces, searchPlaces } from "@/lib/places/queries";
+import {
+  placeFiltersSchema,
+  type PlaceFilters as PlaceFiltersValues,
+} from "@/lib/places/schemas";
 
 export const metadata: Metadata = {
   title: "Taquerías · ReseñIt",
@@ -19,8 +22,6 @@ export default async function PlacesPage({
   searchParams,
 }: PageProps<"/lugares">) {
   const filters = placeFiltersSchema.parse(await searchParams);
-  const { places, totalCount } = await listPlaces(filters);
-  const totalPages = Math.ceil(totalCount / placesPerPage);
   const currentUser = await getCurrentUser();
 
   return (
@@ -41,20 +42,58 @@ export default async function PlacesPage({
         )}
       </div>
       <PlaceFilters filters={filters} />
-      {places.length > 0 ? (
-        <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {places.map((place) => (
-            <li key={place.id}>
-              <PlaceCard place={place} />
-            </li>
-          ))}
-        </ul>
+      {filters.search ? (
+        <PlaceSearchResults
+          searchText={filters.search}
+          category={filters.category}
+        />
       ) : (
-        <PlacesEmptyState />
+        <PlaceListing filters={filters} />
       )}
+    </main>
+  );
+}
+
+async function PlaceSearchResults({
+  searchText,
+  category,
+}: {
+  searchText: string;
+  category: PlaceFiltersValues["category"];
+}) {
+  const results = await searchPlaces(searchText, category);
+  if (results.length === 0) {
+    return <PlacesEmptyState />;
+  }
+  return (
+    <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      {results.map(({ matchedExcerpt, ...place }) => (
+        <li key={place.id}>
+          <PlaceCard place={place} matchedExcerpt={matchedExcerpt} />
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+async function PlaceListing({ filters }: { filters: PlaceFiltersValues }) {
+  const { places, totalCount } = await listPlaces(filters);
+  const totalPages = Math.ceil(totalCount / placesPerPage);
+  if (places.length === 0) {
+    return <PlacesEmptyState />;
+  }
+  return (
+    <>
+      <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {places.map((place) => (
+          <li key={place.id}>
+            <PlaceCard place={place} />
+          </li>
+        ))}
+      </ul>
       {totalPages > 1 && (
         <PlacePagination filters={filters} totalPages={totalPages} />
       )}
-    </main>
+    </>
   );
 }

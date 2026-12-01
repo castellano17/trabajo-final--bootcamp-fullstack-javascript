@@ -59,7 +59,10 @@ async function expectRatingSummary(
   { rating, reviewCount }: { rating: string; reviewCount: string },
 ) {
   await page.goto(`/lugares?q=${encodeURIComponent(placeName)}`);
-  const placeCard = page.getByRole("main").getByRole("listitem");
+  const placeCard = page
+    .getByRole("main")
+    .getByRole("listitem")
+    .filter({ hasText: placeName });
   await expect(placeCard).toHaveCount(1);
   await expect(placeCard).toContainText(rating);
   await expect(placeCard).toContainText(`(${reviewCount})`);

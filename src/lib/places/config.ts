@@ -17,3 +17,11 @@ export const mapsUrlMaxLength = 500;
 export const placeQrSizeInPixels = 512;
 
 export const placeQrMarginInModules = 4;
+
+export const placeSearchResultLimit = 12;
+
+export const semanticMatchThreshold = 0.85;
+
+export const queryEmbeddingTimeoutInMs = 3000;
+
+export const searchExcerptMaxLength = 160;

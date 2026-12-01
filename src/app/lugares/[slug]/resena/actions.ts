@@ -11,6 +11,7 @@ import {
 } from "@/lib/forms/form-state";
 import { detectImageType, type ImageType } from "@/lib/images/image-type";
 import { logger } from "@/lib/logger";
+import { scheduleReviewIndexing } from "@/lib/search/indexing";
 import { signInPath } from "@/lib/auth/paths";
 import { placePath, placeReviewPath } from "@/lib/places/paths";
 import { getPlaceSlug } from "@/lib/places/queries";
@@ -249,6 +250,7 @@ async function createReview(
   }
 
   logger.info("review.created", { userId, placeId, reviewId: data.id });
+  scheduleReviewIndexing(data.id);
   return null;
 }
 
@@ -297,6 +299,7 @@ async function updateReview(
 
   await removePhotoFiles(writer, reviewId, detachedPaths);
   logger.info("review.updated", { userId, placeId, reviewId });
+  scheduleReviewIndexing(reviewId);
   return null;
 }
 

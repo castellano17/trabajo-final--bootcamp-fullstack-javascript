@@ -474,6 +474,9 @@
     "notify-moderators": {
       "verify_jwt": false,
     },
+    "embeddings": {
+      "verify_jwt": false,
+    },
   },
 
   "analytics": {

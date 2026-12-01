@@ -19,6 +19,7 @@ Producción: <https://trabajo-final-bootcamp-fullstack-ja.vercel.app> · [Demo e
 - [Comentarios y votos](#comentarios-y-votos)
 - [Tiempo real](#tiempo-real)
 - [Denuncias y moderación](#denuncias-y-moderación)
+- [Búsqueda](#búsqueda)
 - [Permisos por rol (RLS)](#permisos-por-rol-rls)
 - [Modelo de datos](#modelo-de-datos)
 - [Decisiones de diseño](#decisiones-de-diseño)
@@ -105,7 +106,7 @@ Vercel (proyecto → **Settings → Environment Variables**): crear las tres var
 
 ## Lugares
 
-- `/lugares` lista las taquerías de 12 en 12, ordenadas por mejor promedio, luego por más reseñas y luego por nombre. Se pueden filtrar por categoría y buscar por nombre; los filtros viven en la URL (`?categoria=birria&q=don&pagina=2`), así que un enlace filtrado se puede compartir y funciona sin JavaScript.
+- `/lugares` lista las taquerías de 12 en 12, ordenadas por mejor promedio, luego por más reseñas y luego por nombre. Se pueden filtrar por categoría y buscar por nombre, palabras o significado (ver [Búsqueda](#búsqueda)); los filtros viven en la URL (`?categoria=birria&q=don&pagina=2`), así que un enlace filtrado se puede compartir y funciona sin JavaScript.
 - `/lugares/<slug>` (por ejemplo `/lugares/tacos-el-guero`) muestra la ficha del lugar de inmediato, y las reseñas visibles llegan después con `Suspense` mientras se ve un esqueleto de carga. Las reseñas ocultas por moderación no aparecen para nadie en esta página.
 
 Quién puede hacer qué, y cómo lo exige la base: ver [Permisos por rol (RLS)](#permisos-por-rol-rls).
@@ -212,6 +213,32 @@ Cómo se protege:
 - Las Server Actions de `/moderacion` revisan el rol antes de tocar la base, y la función lo vuelve a exigir.
 - La política y la función las crea la migración `add_own_reports_and_bulk_resolution`. En producción las aplica `deploy-db`.
 
+## Búsqueda
+
+El buscador de `/lugares` (y el del inicio, que lleva ahí) encuentra taquerías por lo que la gente cuenta en sus reseñas, aunque no use las mismas palabras: "caldo caliente para el invierno" encuentra una reseña que habla de un "consomé humeante".
+
+- La función SQL `search_places` combina tres señales con _Reciprocal Rank Fusion_: el nombre que contiene el texto (que, como antes, sale primero), las palabras y el significado.
+- **Palabras:** búsqueda de texto de Postgres con la configuración `spanish_unaccent` (`unaccent` más el _stemmer_ español), así "camaron picosos" encuentra "camarón picoso".
+- **Significado:** cada reseña y cada lugar tienen un _embedding_ de 384 dimensiones en `review_embeddings` y `place_embeddings`, con `pgvector`. Lo calcula el modelo `gte-small`, que corre dentro de las Edge Functions de Supabase, sin API externa ni costo. La búsqueda también se convierte en _embedding_, y se compara por similitud de coseno desde 0,85.
+- Cada resultado muestra "Lo que dicen: …", el fragmento de la reseña que mejor coincide. Un lugar que coincidió solo por su nombre o su descripción no muestra fragmento.
+- Muestra hasta 12 resultados, sin paginación, y respeta el filtro de categoría. Sin texto, el listado sigue ordenado por puntaje.
+- **Indexado:** al publicar o editar una reseña o un lugar, la Server Action le pide a la Edge Function `embeddings` que guarde su _embedding_ después de responder (`after()`), así publicar no se demora. Si falla, lo guardado no se pierde.
+- **Plan B:** si la función falla o tarda más de 3 s, la búsqueda sigue por nombre y palabras.
+- Las reseñas ocultas nunca aparecen: `search_places` corre con los permisos de quien busca (`security invoker`), así RLS las deja afuera.
+- **Calidad medida:** con los textos de producción, 10 búsquedas en español escritas con otras palabras ponen el lugar esperado entre los 3 primeros en 9 de 10.
+- El umbral, el máximo de resultados, el tiempo máximo y el largo del fragmento están en `src/lib/places/config.ts`.
+
+Para indexar lo que falta o quedó viejo (por ejemplo, después de cargar datos con SQL), se ejecuta el relleno con la clave secreta. Solo vuelve a indexar lo que cambió, comparando el hash del texto:
+
+```bash
+curl -X POST "https://<project-ref>.supabase.co/functions/v1/embeddings" \
+  -H "Authorization: Bearer <clave secreta sb_secret_…>" \
+  -H "Content-Type: application/json" \
+  -d '{"backfill": true}'
+```
+
+En local, la URL es `http://127.0.0.1:55321/functions/v1/embeddings`, y la clave secreta sale de `pnpm exec supabase status`. Sin la clave secreta, el relleno responde 401 o 403.
+
 ## Permisos por rol (RLS)
 
 Los permisos viven en la base, no solo en la interfaz. Aunque alguien llame a la API de Supabase directamente, con la clave publicable y su sesión, solo puede hacer lo que dicen estas tablas.
@@ -311,6 +338,17 @@ Por qué: quién denunció a quién solo lo ven quienes moderan. Cada usuario ve
 
 Por qué: los avisos los crea solo la Edge Function `notify-moderators`, con la clave secreta, así que nadie puede llenar de avisos a los moderadores desde la app. Se borran solos con su denuncia.
 
+### `review_embeddings` y `place_embeddings`
+
+| Acción | Visitante                                                     | Usuario                               | Moderador                    | Admin |
+| ------ | ------------------------------------------------------------- | ------------------------------------- | ---------------------------- | ----- |
+| Leer   | Los de las reseñas que puede leer, y los de todos los lugares | Igual, más los de sus reseñas ocultas | Todos, incluidas las ocultas | Igual |
+| Crear  | No                                                            | No                                    | No                           | No    |
+| Editar | No                                                            | No                                    | No                           | No    |
+| Borrar | No                                                            | No                                    | No                           | No    |
+
+Por qué: los escribe solo la Edge Function `embeddings`, con la clave secreta. Se pueden leer porque `search_places` corre con los permisos de quien busca, y la política de `review_embeddings` repite la visibilidad de su reseña, así un vector no delata una reseña oculta. Se borran solos con su reseña o su lugar.
+
 ### Storage
 
 | Bucket          | Leer                       | Subir y borrar                                                                  |
@@ -331,6 +369,8 @@ Por qué: los archivos se leen por URL para que las páginas sean rápidas, y su
 
 Son funciones `security definer` que revisan el rol por dentro, y un visitante no puede ejecutar ninguna. Las funciones internas viven en el esquema `private`, que la API no expone.
 
+`search_places`, en cambio, la puede ejecutar cualquiera, incluido un visitante: corre con `security invoker`, así solo encuentra lo que RLS le deja ver a quien busca.
+
 ## Modelo de datos
 
 ```mermaid
@@ -348,6 +388,8 @@ erDiagram
     profiles |o--o{ reports : "resuelve (resolved_by)"
     reports ||--o{ moderator_notifications : genera
     profiles ||--o{ moderator_notifications : recibe
+    reviews ||--o| review_embeddings : "se indexa en"
+    places ||--o| place_embeddings : "se indexa en"
 
     profiles {
         uuid id PK "mismo id que auth.users"
@@ -407,6 +449,18 @@ erDiagram
         uuid report_id FK
         timestamptz read_at
     }
+    review_embeddings {
+        uuid review_id PK, FK
+        vector embedding "384 dimensiones (gte-small)"
+        text content_hash "SHA-256 del texto indexado"
+        timestamptz embedded_at
+    }
+    place_embeddings {
+        uuid place_id PK, FK
+        vector embedding "384 dimensiones (gte-small)"
+        text content_hash "SHA-256 del texto indexado"
+        timestamptz embedded_at
+    }
 ```
 
 Restricciones clave, todas exigidas por la base:
@@ -445,9 +499,10 @@ El esquema usa nombres en inglés. Equivalencia con los campos de la consigna:
 - **URLs con un slug que no cambia.** `/lugares/tacos-el-guero` sigue funcionando aunque se renombre el lugar, así un QR impreso no se rompe. Las tablas y las Server Actions siguen usando el id.
 - **Fotos achicadas en el navegador.** Se convierten a WebP de hasta 1600 px antes de subirse, y así pierden la ubicación GPS. El servidor revisa su tipo real, y la base guarda la ruta, nunca la URL.
 - **Tiempo real como aviso, no como dato.** Un cambio en `reviews` solo pide la página de nuevo al servidor, así RLS y el render son siempre los mismos.
-- **La clave secreta, solo en la Edge Function.** La app usa la clave publicable; lo que necesita más permisos, como guardar los avisos para los moderadores, lo hace `notify-moderators` dentro de Supabase.
+- **La clave secreta, solo en las Edge Functions.** La app usa la clave publicable; lo que necesita más permisos, como guardar los avisos para los moderadores o los _embeddings_, lo hacen `notify-moderators` y `embeddings` dentro de Supabase.
+- **Búsqueda híbrida sin servicios externos.** Nombre, palabras en español y significado se combinan en SQL, y el modelo corre dentro de Supabase. Como `gte-small` está entrenado sobre todo en inglés, se midió su calidad en español antes de construir, y las palabras cubren lo que el modelo no entiende.
 - **CSP con nonce por petición y Turnstile.** Cada página lleva su propio nonce, por eso no se usa PPR (`cacheComponents`), y los formularios de autenticación pasan por Turnstile.
-- **Un PR por funcionalidad, con checks obligatorios.** `lint`, `typecheck`, `unit`, `e2e`, `build` y `db` tienen que pasar antes de fusionar, y al llegar a `main`, `deploy-db` aplica las migraciones y publica la Edge Function.
+- **Un PR por funcionalidad, con checks obligatorios.** `lint`, `typecheck`, `unit`, `e2e`, `build` y `db` tienen que pasar antes de fusionar, y al llegar a `main`, `deploy-db` aplica las migraciones y publica las Edge Functions.
 
 ## Logs
 
@@ -462,32 +517,35 @@ La app escribe una línea JSON por evento de autenticación, de perfil, de gesti
 }
 ```
 
-| Evento                                                                                   | Nivel       | Para qué sirve                                                                                                                                              |
-| ---------------------------------------------------------------------------------------- | ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `auth.sign_up.requested`, `auth.sign_up.confirmed`                                       | info        | Medir cuántos registros llegan a confirmarse                                                                                                                |
-| `auth.sign_in.succeeded`, `auth.sign_out`                                                | info        | Auditar el acceso de cada usuario                                                                                                                           |
-| `auth.sign_in.failed`                                                                    | warn        | Detectar intentos de fuerza bruta (`invalid_credentials`) o cuentas sin confirmar                                                                           |
-| `auth.sign_up.failed`, `auth.confirmation.resend_failed`, `auth.password_reset.failed`   | warn        | Detectar CAPTCHA fallidos o límites de envío alcanzados                                                                                                     |
-| `auth.confirmation.resent`, `auth.password_reset.requested`                              | info        | Seguir los envíos de correo cuando alguien dice que no le llegó                                                                                             |
-| `auth.password_reset.verified`, `auth.password.updated`, `auth.password.update_failed`   | info / warn | Auditar los cambios de contraseña                                                                                                                           |
-| `auth.confirm.failed`                                                                    | warn        | Detectar enlaces vencidos o manipulados (`otp_expired`, `malformed_link`)                                                                                   |
-| `profile.display_name.updated`, `profile.avatar.updated`, `profile.avatar.removed`       | info        | Auditar los cambios de perfil                                                                                                                               |
-| `profile.avatar.rejected`                                                                | warn        | Detectar archivos que no son imágenes (`unsupported_type`) o demasiado grandes (`too_large`)                                                                |
-| `profile.update.failed`                                                                  | warn        | Detectar fallos al guardar en la base o en Storage, incluido un avatar anterior que no se pudo borrar                                                       |
-| `place.created`, `place.updated`, `place.deleted`                                        | info        | Auditar qué admin cambió el catálogo de lugares y cuándo                                                                                                    |
-| `place.save_failed`                                                                      | warn        | Detectar fallos al guardar o borrar un lugar, incluidas las fotos que no se pudieron leer (`photo_read_failed`) o borrar del bucket (`photo_delete_failed`) |
-| `review.created`, `review.updated`, `review.deleted`                                     | info        | Auditar quién publicó, cambió o borró cada reseña                                                                                                           |
-| `review.photo.rejected`                                                                  | warn        | Detectar fotos que no son imágenes (`unsupported_type`), demasiado grandes (`too_large`) o de más (`too_many`)                                              |
-| `review.save_failed`, `review.delete_failed`                                             | warn        | Detectar fallos al guardar o borrar una reseña, como una reseña duplicada (`23505`) o una foto que no se pudo subir o borrar                                |
-| `comment.created`, `comment.updated`, `comment.deleted`                                  | info        | Auditar quién comentó, editó o borró cada comentario                                                                                                        |
-| `comment.save_failed`                                                                    | warn        | Detectar fallos al comentar, editar o borrar, como una reseña que se ocultó o se borró mientras alguien escribía (`42501`, `23503`)                         |
-| `review.vote_failed`                                                                     | warn        | Detectar fallos al marcar o desmarcar una reseña como útil                                                                                                  |
-| `report.created`                                                                         | info        | Auditar quién denunció cada reseña                                                                                                                          |
-| `report.save_failed`                                                                     | warn        | Detectar denuncias repetidas (`23505`) o de reseñas que se ocultaron o borraron (`42501`, `23503`)                                                          |
-| `moderation.review_hidden`, `moderation.reports_dismissed`, `moderation.review_restored` | info        | Auditar qué moderador ocultó, descartó o volvió a mostrar cada reseña, y cuántas denuncias resolvió                                                         |
-| `moderation.action_failed`                                                               | warn        | Detectar acciones que llegaron tarde, como una reseña que otro moderador ya resolvió (`P0002`)                                                              |
-| `report.notify_failed`                                                                   | warn        | Detectar denuncias que se guardaron pero no avisaron al moderador, por ejemplo si la función no estaba publicada                                            |
-| `moderation.report_notified`, `moderation.report_notify_failed`                          | info / warn | Logs de la Edge Function: cuántos avisos dejó cada denuncia, o por qué falló, sin nombres ni correos                                                        |
+| Evento                                                                                           | Nivel       | Para qué sirve                                                                                                                                              |
+| ------------------------------------------------------------------------------------------------ | ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `auth.sign_up.requested`, `auth.sign_up.confirmed`                                               | info        | Medir cuántos registros llegan a confirmarse                                                                                                                |
+| `auth.sign_in.succeeded`, `auth.sign_out`                                                        | info        | Auditar el acceso de cada usuario                                                                                                                           |
+| `auth.sign_in.failed`                                                                            | warn        | Detectar intentos de fuerza bruta (`invalid_credentials`) o cuentas sin confirmar                                                                           |
+| `auth.sign_up.failed`, `auth.confirmation.resend_failed`, `auth.password_reset.failed`           | warn        | Detectar CAPTCHA fallidos o límites de envío alcanzados                                                                                                     |
+| `auth.confirmation.resent`, `auth.password_reset.requested`                                      | info        | Seguir los envíos de correo cuando alguien dice que no le llegó                                                                                             |
+| `auth.password_reset.verified`, `auth.password.updated`, `auth.password.update_failed`           | info / warn | Auditar los cambios de contraseña                                                                                                                           |
+| `auth.confirm.failed`                                                                            | warn        | Detectar enlaces vencidos o manipulados (`otp_expired`, `malformed_link`)                                                                                   |
+| `profile.display_name.updated`, `profile.avatar.updated`, `profile.avatar.removed`               | info        | Auditar los cambios de perfil                                                                                                                               |
+| `profile.avatar.rejected`                                                                        | warn        | Detectar archivos que no son imágenes (`unsupported_type`) o demasiado grandes (`too_large`)                                                                |
+| `profile.update.failed`                                                                          | warn        | Detectar fallos al guardar en la base o en Storage, incluido un avatar anterior que no se pudo borrar                                                       |
+| `place.created`, `place.updated`, `place.deleted`                                                | info        | Auditar qué admin cambió el catálogo de lugares y cuándo                                                                                                    |
+| `place.save_failed`                                                                              | warn        | Detectar fallos al guardar o borrar un lugar, incluidas las fotos que no se pudieron leer (`photo_read_failed`) o borrar del bucket (`photo_delete_failed`) |
+| `review.created`, `review.updated`, `review.deleted`                                             | info        | Auditar quién publicó, cambió o borró cada reseña                                                                                                           |
+| `review.photo.rejected`                                                                          | warn        | Detectar fotos que no son imágenes (`unsupported_type`), demasiado grandes (`too_large`) o de más (`too_many`)                                              |
+| `review.save_failed`, `review.delete_failed`                                                     | warn        | Detectar fallos al guardar o borrar una reseña, como una reseña duplicada (`23505`) o una foto que no se pudo subir o borrar                                |
+| `comment.created`, `comment.updated`, `comment.deleted`                                          | info        | Auditar quién comentó, editó o borró cada comentario                                                                                                        |
+| `comment.save_failed`                                                                            | warn        | Detectar fallos al comentar, editar o borrar, como una reseña que se ocultó o se borró mientras alguien escribía (`42501`, `23503`)                         |
+| `review.vote_failed`                                                                             | warn        | Detectar fallos al marcar o desmarcar una reseña como útil                                                                                                  |
+| `report.created`                                                                                 | info        | Auditar quién denunció cada reseña                                                                                                                          |
+| `report.save_failed`                                                                             | warn        | Detectar denuncias repetidas (`23505`) o de reseñas que se ocultaron o borraron (`42501`, `23503`)                                                          |
+| `moderation.review_hidden`, `moderation.reports_dismissed`, `moderation.review_restored`         | info        | Auditar qué moderador ocultó, descartó o volvió a mostrar cada reseña, y cuántas denuncias resolvió                                                         |
+| `moderation.action_failed`                                                                       | warn        | Detectar acciones que llegaron tarde, como una reseña que otro moderador ya resolvió (`P0002`)                                                              |
+| `report.notify_failed`                                                                           | warn        | Detectar denuncias que se guardaron pero no avisaron al moderador, por ejemplo si la función no estaba publicada                                            |
+| `moderation.report_notified`, `moderation.report_notify_failed`                                  | info / warn | Logs de la Edge Function: cuántos avisos dejó cada denuncia, o por qué falló, sin nombres ni correos                                                        |
+| `search.index_failed`                                                                            | warn        | Detectar reseñas o lugares que se guardaron sin _embedding_, que igual se encuentran por palabras y se recuperan con el relleno                             |
+| `search.embedding_failed`                                                                        | warn        | Detectar búsquedas que cayeron al plan B (solo nombre y palabras) porque la función falló o tardó más de 3 s                                                |
+| `search.review_indexed`, `search.place_indexed`, `search.backfilled`, `search.embeddings_failed` | info / warn | Logs de la Edge Function `embeddings`: qué indexó, cuánto rellenó, o por qué falló                                                                          |
 
 Qué no se registra y por qué: correos, contraseñas, tokens, cookies ni nombres de archivo. El logger descarta cualquier campo cuyo nombre contenga `email`, `password`, `token`, `secret` o `cookie`, aunque se le pase por error. Así los logs sirven para investigar incidentes sin convertirse en una fuga de datos personales.
 
