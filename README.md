@@ -20,6 +20,7 @@ Producción: <https://trabajo-final-bootcamp-fullstack-ja.vercel.app> · [Demo e
 - [Tiempo real](#tiempo-real)
 - [Denuncias y moderación](#denuncias-y-moderación)
 - [Búsqueda](#búsqueda)
+- [Perfil público e insignias](#perfil-público-e-insignias)
 - [Permisos por rol (RLS)](#permisos-por-rol-rls)
 - [Modelo de datos](#modelo-de-datos)
 - [Decisiones de diseño](#decisiones-de-diseño)
@@ -239,6 +240,25 @@ curl -X POST "https://<project-ref>.supabase.co/functions/v1/embeddings" \
 
 En local, la URL es `http://127.0.0.1:55321/functions/v1/embeddings`, y la clave secreta sale de `pnpm exec supabase status`. Sin la clave secreta, el relleno responde 401 o 403.
 
+## Perfil público e insignias
+
+Cada persona tiene una página pública en `/usuarios/<id>`, abierta a visitantes. El nombre y el avatar del autor llevan a ella desde las reseñas, el detalle de una reseña y los comentarios, y `/perfil` tiene el enlace "Ver mi perfil público".
+
+- Muestra el nombre, el avatar, "Miembro desde", la cantidad de reseñas, los votos "útil" recibidos, las insignias y las 20 reseñas visibles más recientes, cada una con su lugar enlazado. Un id inexistente responde 404.
+- Solo cuentan y se muestran las reseñas visibles, para todos. RLS le deja leer al dueño y al moderador las reseñas ocultas, pero las consultas filtran `is_hidden = false` a propósito, así las cifras y las insignias no delatan una reseña oculta.
+- Las cifras salen de dos funciones SQL, `profile_review_stats` y `top_reviewers`, con `security invoker`. Las reglas de las insignias están en `src/lib/profile/badges.ts`, y sus umbrales y límites en `src/lib/profile/badge-config.ts`:
+
+| Insignia               | Se gana con                                                                      |
+| ---------------------- | -------------------------------------------------------------------------------- |
+| Primera reseña         | 1 o más reseñas                                                                  |
+| Reseñador frecuente    | 5 o más reseñas                                                                  |
+| Crítico de _categoría_ | 3 o más reseñas de una misma categoría (la categoría "Otro" no da esta insignia) |
+| Explorador             | Reseñas en 3 o más categorías                                                    |
+| Fotógrafo              | 5 o más fotos                                                                    |
+| Útil para la comunidad | 10 o más votos "útil" recibidos                                                  |
+
+- El inicio muestra "Reseñadores destacados": los 5 que más votos "útil" recibieron, desempatando por cantidad de reseñas y por nombre. Si nadie tiene votos, la sección no aparece.
+
 ## Permisos por rol (RLS)
 
 Los permisos viven en la base, no solo en la interfaz. Aunque alguien llame a la API de Supabase directamente, con la clave publicable y su sesión, solo puede hacer lo que dicen estas tablas.
@@ -371,6 +391,8 @@ Son funciones `security definer` que revisan el rol por dentro, y un visitante n
 
 `search_places`, en cambio, la puede ejecutar cualquiera, incluido un visitante: corre con `security invoker`, así solo encuentra lo que RLS le deja ver a quien busca.
 
+`profile_review_stats` y `top_reviewers` también las puede ejecutar cualquiera, y corren con `security invoker`: leen `reviews`, `review_photos`, `places` y `profiles`, que un visitante ya puede leer. Filtran `is_hidden = false` a propósito, para que el dueño y el moderador vean las mismas cifras que un visitante.
+
 ## Modelo de datos
 
 ```mermaid
@@ -500,6 +522,7 @@ El esquema usa nombres en inglés. Equivalencia con los campos de la consigna:
 - **Fotos achicadas en el navegador.** Se convierten a WebP de hasta 1600 px antes de subirse, y así pierden la ubicación GPS. El servidor revisa su tipo real, y la base guarda la ruta, nunca la URL.
 - **Tiempo real como aviso, no como dato.** Un cambio en `reviews` solo pide la página de nuevo al servidor, así RLS y el render son siempre los mismos.
 - **La clave secreta, solo en las Edge Functions.** La app usa la clave publicable; lo que necesita más permisos, como guardar los avisos para los moderadores o los _embeddings_, lo hacen `notify-moderators` y `embeddings` dentro de Supabase.
+- **Perfiles públicos con cifras en SQL e insignias en TypeScript.** Las cifras (`profile_review_stats`, `top_reviewers`) salen de la base y solo cuentan reseñas visibles; las reglas de las insignias viven en el código, con sus umbrales en la configuración, así se ajustan sin una migración y se prueban con tests unitarios.
 - **Búsqueda híbrida sin servicios externos.** Nombre, palabras en español y significado se combinan en SQL, y el modelo corre dentro de Supabase. Como `gte-small` está entrenado sobre todo en inglés, se midió su calidad en español antes de construir, y las palabras cubren lo que el modelo no entiende.
 - **CSP con nonce por petición y Turnstile.** Cada página lleva su propio nonce, por eso no se usa PPR (`cacheComponents`), y los formularios de autenticación pasan por Turnstile.
 - **Un PR por funcionalidad, con checks obligatorios.** `lint`, `typecheck`, `unit`, `e2e`, `build` y `db` tienen que pasar antes de fusionar, y al llegar a `main`, `deploy-db` aplica las migraciones y publica las Edge Functions.

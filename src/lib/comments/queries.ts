@@ -31,6 +31,7 @@ export function toReviewComment(
     isEdited: wasEdited(comment.created_at, comment.updated_at),
     isOwn: comment.user_id === currentUserId,
     author: {
+      userId: comment.user_id,
       displayName: comment.author.display_name,
       avatarUrl: publicStorageUrl(
         supabase,

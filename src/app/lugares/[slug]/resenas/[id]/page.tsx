@@ -19,6 +19,7 @@ import { placePath, reviewPath } from "@/lib/places/paths";
 import { findPlaceForRoute } from "@/lib/places/place-route";
 import { getPlaceBySlug } from "@/lib/places/queries";
 import { placeSlugSchema } from "@/lib/places/schemas";
+import { publicProfilePath } from "@/lib/profile/paths";
 import { listOwnReportedReviewIds } from "@/lib/reports/queries";
 import { getReviewDetail, listOwnHelpfulVotes } from "@/lib/reviews/queries";
 import { reviewIdSchema } from "@/lib/reviews/schemas";
@@ -96,7 +97,13 @@ export default async function ReviewDetailPage({
           {place.name}
         </Link>
         <h1 className="font-heading text-3xl font-bold">
-          Reseña de {review.author.displayName}
+          Reseña de{" "}
+          <Link
+            href={publicProfilePath(review.author.userId)}
+            className="underline-offset-4 hover:underline"
+          >
+            {review.author.displayName}
+          </Link>
         </h1>
       </div>
       {review.isHidden && <HiddenReviewNotice isOwn={review.isOwn} />}
