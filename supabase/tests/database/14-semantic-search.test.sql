@@ -1,6 +1,6 @@
 begin;
 
-select plan(18);
+select plan(19);
 
 create function tests.unit_vector(axis integer) returns extensions.vector
 language sql
@@ -147,6 +147,14 @@ select is(
   (select count(*) from public.review_embeddings where review_id = '30000000-0000-0000-0000-000000000001'),
   0::bigint,
   'deleting a review deletes its embedding'
+);
+
+select ok(
+  has_column_privilege('service_role', 'public.reviews', 'body', 'SELECT')
+  and has_column_privilege('service_role', 'public.places', 'description', 'SELECT')
+  and has_table_privilege('service_role', 'public.review_embeddings', 'INSERT, UPDATE, SELECT')
+  and has_table_privilege('service_role', 'public.place_embeddings', 'INSERT, UPDATE, SELECT'),
+  'the embeddings function can read the texts and write the embeddings with the secret key'
 );
 
 select * from finish();
