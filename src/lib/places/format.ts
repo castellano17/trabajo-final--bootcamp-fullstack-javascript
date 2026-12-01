@@ -11,6 +11,10 @@ export function formatRating(rating: number): string {
   return ratingFormatter.format(rating);
 }
 
+export function filledStarCount(rating: number): number {
+  return Math.round(rating);
+}
+
 export function formatReviewCount(reviewCount: number): string {
   return reviewCount === 1 ? "1 reseña" : `${reviewCount} reseñas`;
 }

@@ -1,0 +1,15 @@
+export const shareImagePalette = {
+  background: "#fdfaf4",
+  card: "#fffdfa",
+  border: "#e5ddd1",
+  foreground: "#2b1b13",
+  mutedForeground: "#715f53",
+  primary: "#ca3500",
+  primaryForeground: "#fdfaf4",
+  rating: "#e17100",
+  "chart-1": "#ca3500",
+  "chart-2": "#008235",
+  "chart-3": "#fe9a00",
+  "chart-4": "#c10007",
+  "chart-5": "#704b36",
+} as const;

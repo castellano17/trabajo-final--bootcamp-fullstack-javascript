@@ -13,4 +13,15 @@ describe("categoryAppearance", () => {
       expect(appearance.iconClassName).toMatch(/^text-chart-[1-5]$/);
     }
   });
+
+  it("gives every category a chart token that matches the color of its tile and icon", () => {
+    for (const category of placeCategories) {
+      const appearance = categoryAppearance[category];
+
+      expect(appearance.tileClassName).toContain(
+        `bg-${appearance.chartToken}/`,
+      );
+      expect(appearance.iconClassName).toBe(`text-${appearance.chartToken}`);
+    }
+  });
 });
