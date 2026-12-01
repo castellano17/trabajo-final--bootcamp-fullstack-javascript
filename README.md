@@ -110,7 +110,7 @@ Fotos:
 - Se aceptan JPEG, PNG y WebP de hasta 2 MB cada una. El servidor revisa el tipo real por los primeros bytes, y la base vuelve a exigir el máximo de 3 fotos con un trigger.
 - Se guardan en el bucket `review-photos` (público para lectura, 2 MB por archivo) en `review-photos/<id del usuario>/<id de la reseña>/<uuid>.webp`. `review_photos.storage_path` guarda la ruta, nunca la URL.
 - Si una subida falla, la Server Action borra los archivos que alcanzó a subir y, si la reseña era nueva, también la reseña. Al quitar una foto o borrar la reseña, también se borran sus archivos del bucket.
-- La tarjeta de cada reseña muestra las miniaturas, y al hacer clic la foto se abre en grande.
+- La tarjeta de cada reseña muestra las miniaturas. Al tocar una, se abre una galería en esa foto: se pasa de una a otra con las flechas, deslizando con el dedo, con ← y → o tocando las miniaturas de abajo, y se detiene en la primera y en la última (`Carousel` de shadcn, con `embla-carousel-react`). Con una sola foto, se ve solo esa foto, sin controles.
 
 | Acción                                     | Visitante | Usuario | Moderador | Admin |
 | ------------------------------------------ | --------- | ------- | --------- | ----- |
