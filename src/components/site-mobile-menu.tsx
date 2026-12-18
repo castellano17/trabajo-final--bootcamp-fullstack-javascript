@@ -15,6 +15,7 @@ import {
   moderationLinkLabel,
   moderationNavigationItem,
   siteNavigation,
+  usersNavigationItem,
 } from "@/lib/navigation";
 
 function ModerationMenuItem({
@@ -35,8 +36,10 @@ function ModerationMenuItem({
 
 export function SiteMobileMenu({
   initialModerationUnreadCount = null,
+  showsUsersLink = false,
 }: {
   initialModerationUnreadCount?: number | null;
+  showsUsersLink?: boolean;
 }) {
   return (
     <DropdownMenu>
@@ -56,6 +59,13 @@ export function SiteMobileMenu({
           <ModerationMenuItem
             initialUnreadCount={initialModerationUnreadCount}
           />
+        )}
+        {showsUsersLink && (
+          <DropdownMenuItem asChild>
+            <Link href={usersNavigationItem.href}>
+              {usersNavigationItem.label}
+            </Link>
+          </DropdownMenuItem>
         )}
       </DropdownMenuContent>
     </DropdownMenu>

@@ -5,7 +5,8 @@ import { SignOutButton } from "@/components/auth/sign-out-button";
 import { Button } from "@/components/ui/button";
 import { UserAvatar } from "@/components/user-avatar";
 import { ModerationLink } from "@/components/moderation/moderation-link";
-import { getCurrentUser, isModerator } from "@/lib/auth/session";
+import { getCurrentUser, isAdmin, isModerator } from "@/lib/auth/session";
+import { usersNavigationItem } from "@/lib/navigation";
 import { countOwnUnreadNotifications } from "@/lib/reports/queries";
 
 export async function HeaderAccount() {
@@ -32,6 +33,13 @@ export async function HeaderAccount() {
     <>
       {unreadNotificationCount !== null && (
         <ModerationLink initialUnreadCount={unreadNotificationCount} />
+      )}
+      {isAdmin(currentUser) && (
+        <Button asChild variant="ghost" size="sm" className="max-md:hidden">
+          <Link href={usersNavigationItem.href}>
+            {usersNavigationItem.label}
+          </Link>
+        </Button>
       )}
       <Link
         href="/perfil"

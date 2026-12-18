@@ -259,6 +259,14 @@ Cada persona tiene una página pública en `/usuarios/<id>`, abierta a visitante
 
 - El inicio muestra "Reseñadores destacados": los 5 que más votos "útil" recibieron, desempatando por cantidad de reseñas y por nombre. Si nadie tiene votos, la sección no aparece.
 
+## Administrar usuarios
+
+- El admin ve "Usuarios" en el header, también en el menú del celular, y entra a `/usuarios`. Cualquier otro usuario recibe "no encontrado", y un visitante va a iniciar sesión.
+- La lista muestra todos los perfiles, de a 20 por página, con búsqueda por nombre y filtro por rol.
+- Desde cada perfil se da o se quita el rol de moderador o de admin, siempre con una confirmación. El cambio vale desde la siguiente página que abra esa persona, sin volver a iniciar sesión.
+- Nadie cambia su propio rol: la cuenta del admin aparece como "Tu cuenta", sin botones.
+- La Server Action revisa el rol antes de tocar la base, y `set_user_role` lo vuelve a exigir.
+
 ## Permisos por rol (RLS)
 
 Los permisos viven en la base, no solo en la interfaz. Aunque alguien llame a la API de Supabase directamente, con la clave publicable y su sesión, solo puede hacer lo que dicen estas tablas.
@@ -271,14 +279,14 @@ Los permisos viven en la base, no solo en la interfaz. Aunque alguien llame a la
 
 ### `profiles`
 
-| Acción | Visitante | Usuario                               | Moderador | Admin |
-| ------ | --------- | ------------------------------------- | --------- | ----- |
-| Leer   | Sí        | Sí                                    | Sí        | Sí    |
-| Crear  | No        | No: lo crea un trigger al registrarse | No        | No    |
-| Editar | No        | Solo el suyo: nombre y avatar         | Igual     | Igual |
-| Borrar | No        | No                                    | No        | No    |
+| Acción | Visitante | Usuario                               | Moderador | Admin                                        |
+| ------ | --------- | ------------------------------------- | --------- | -------------------------------------------- |
+| Leer   | Sí        | Sí                                    | Sí        | Sí                                           |
+| Crear  | No        | No: lo crea un trigger al registrarse | No        | No                                           |
+| Editar | No        | Solo el suyo: nombre y avatar         | Igual     | Igual, y el rol de otros con `set_user_role` |
+| Borrar | No        | No                                    | No        | No                                           |
 
-Por qué: el nombre y el avatar se muestran junto a cada reseña, así que son públicos. El perfil lo crea el trigger `handle_new_user` al registrarse, y el rol nunca se edita desde la app.
+Por qué: el nombre y el avatar se muestran junto a cada reseña, así que son públicos. El perfil lo crea el trigger `handle_new_user` al registrarse, y el rol solo lo cambia un admin, sobre otra persona, desde `/usuarios`.
 
 ### `places`
 
@@ -605,7 +613,7 @@ El seed crea tres cuentas, solo en local, todas con la contraseña `password123`
 
 ### Primer administrador en producción
 
-Todos los usuarios nacen con el rol `user`, y nadie puede cambiar su propio rol. La app no tiene una pantalla para cambiar roles: se hace desde el **SQL Editor** del proyecto de Supabase, sobre cuentas que ya se registraron.
+Todos los usuarios nacen con el rol `user`, y nadie puede cambiar su propio rol. El primer admin se asigna desde el **SQL Editor** del proyecto de Supabase; los demás roles, desde `/usuarios` con esa cuenta (ver [Administrar usuarios](#administrar-usuarios)).
 
 Para el primer admin, regístrate en la app y ejecuta esto una sola vez:
 
@@ -615,15 +623,7 @@ set role = 'admin'
 where id = (select id from auth.users where email = 'tu-email@ejemplo.com');
 ```
 
-Para hacer moderador a otra cuenta:
-
-```sql
-update public.profiles
-set role = 'moderator'
-where id = (select id from auth.users where email = 'moderador@ejemplo.com');
-```
-
-Estos `update` funcionan desde el SQL Editor porque corren como `postgres`. Para cualquier otra sesión, `role` no tiene grant de `update`, y el trigger `guard_profile_role` también lo impide. Desde el código, un admin cambia roles con la función `set_user_role(target_user_id, new_role)`, que exige una sesión de admin y no deja cambiar el propio rol: desde el SQL Editor responde "Only admins can change roles".
+Este `update` funciona desde el SQL Editor porque corre como `postgres`. Para cualquier otra sesión, `role` no tiene grant de `update`, y el trigger `guard_profile_role` también lo impide. Desde el código, un admin cambia roles con la función `set_user_role(target_user_id, new_role)`, que exige una sesión de admin y no deja cambiar el propio rol: desde el SQL Editor responde "Only admins can change roles".
 
 ## Demo
 
@@ -638,7 +638,6 @@ Para grabarlo hacen falta, en producción:
 
 - MFA (TOTP) para moderadores y admins: las funciones de moderación exigirían una sesión verificada con un segundo factor (`aal2`).
 - Que una reseña ocultada o borrada desaparezca en vivo de las páginas abiertas; hoy deja de verse al recargar.
-- Una pantalla para que el admin cambie roles, en lugar del SQL Editor.
 
 ## Créditos de las fotos
 
