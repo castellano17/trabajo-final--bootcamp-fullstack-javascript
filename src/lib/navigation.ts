@@ -12,6 +12,13 @@ export const moderationNavigationItem = {
   label: "Moderación",
 };
 
+export const usersPath = "/usuarios";
+
+export const usersNavigationItem = {
+  href: usersPath,
+  label: "Usuarios",
+};
+
 export function moderationLinkLabel(unreadCount: number): string {
   return unreadCount > 0
     ? `${moderationNavigationItem.label} (${unreadCount})`

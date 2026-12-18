@@ -6,15 +6,12 @@ import {
   mapsUrlMaxLength,
   placeSearchMaxLength,
 } from "@/lib/places/config";
+import { firstValueOf } from "@/lib/search-params";
 
 const invalidMapsUrlMessage = "Pega un enlace de Google Maps.";
 
 function isGoogleMapsUrl(url: string): boolean {
   return googleMapsUrlPrefixes.some((prefix) => url.startsWith(prefix));
-}
-
-function firstValueOf(value: unknown) {
-  return Array.isArray(value) ? value[0] : value;
 }
 
 export const placeFormSchema = z.object({

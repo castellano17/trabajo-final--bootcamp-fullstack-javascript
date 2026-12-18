@@ -5,7 +5,7 @@ import { HeaderAccount } from "@/components/header-account";
 import { SiteLogo } from "@/components/site-logo";
 import { SiteMobileMenu } from "@/components/site-mobile-menu";
 import { ThemeToggle } from "@/components/theme-toggle";
-import { getCurrentUser, isModerator } from "@/lib/auth/session";
+import { getCurrentUser, isAdmin, isModerator } from "@/lib/auth/session";
 import { siteNavigation } from "@/lib/navigation";
 import { countOwnUnreadNotifications } from "@/lib/reports/queries";
 
@@ -17,6 +17,7 @@ async function AccountMobileMenu() {
   return (
     <SiteMobileMenu
       initialModerationUnreadCount={initialModerationUnreadCount}
+      showsUsersLink={isAdmin(currentUser)}
     />
   );
 }
