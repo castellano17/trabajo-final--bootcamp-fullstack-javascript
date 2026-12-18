@@ -4,7 +4,7 @@ Plataforma de reseñas de taquerías: descubre taquerías, publica reseñas con 
 
 Trabajo final del Bootcamp Fullstack JavaScript.
 
-Producción: <https://trabajo-final-bootcamp-fullstack-ja.vercel.app> · [Demo en video](#demo)
+Producción: <https://trabajo-final-bootcamp-fullstack-ja.vercel.app> · [Demo en video](https://youtu.be/FcBsWVFHBXg)
 
 ## Índice
 
@@ -626,6 +626,8 @@ where id = (select id from auth.users where email = 'tu-email@ejemplo.com');
 Este `update` funciona desde el SQL Editor porque corre como `postgres`. Para cualquier otra sesión, `role` no tiene grant de `update`, y el trigger `guard_profile_role` también lo impide. Desde el código, un admin cambia roles con la función `set_user_role(target_user_id, new_role)`, que exige una sesión de admin y no deja cambiar el propio rol: desde el SQL Editor responde "Only admins can change roles".
 
 ## Demo
+
+Video: <https://youtu.be/FcBsWVFHBXg>
 
 El video recorre la app en producción con las tres cuentas: visitante, usuario, moderador y admin, la actividad en vivo, las denuncias con el aviso al moderador y la galería de fotos.
 
